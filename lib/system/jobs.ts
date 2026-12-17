@@ -18,7 +18,8 @@ export type JobName =
   | 'recompute-prices'
   | 'abandoned-cart'
   | 'campaigns'
-  | 'shipment-reconciliation';
+  | 'shipment-reconciliation'
+  | 'fetch-gold-rates';
 
 export const JOBS: {
   name: JobName;
@@ -51,6 +52,12 @@ export const JOBS: {
     label: 'Shipment reconciliation',
     expectedEveryMinutes: 6 * 60,
     consequence: 'Courier statuses are only updated when a webhook happens to arrive; a missed webhook leaves an order stuck.',
+  },
+  {
+    name: 'fetch-gold-rates',
+    label: 'Daily gold rate import',
+    expectedEveryMinutes: 24 * 60,
+    consequence: 'Gold rates are not picked up from the rate page; the shop keeps selling at the last rate entered by hand.',
   },
 ];
 

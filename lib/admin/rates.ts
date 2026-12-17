@@ -140,7 +140,8 @@ export async function previewRateChange(purityId: string, newRate: string): Prom
 export async function applyRateChange(
   purityId: string,
   newRate: string,
-  changedById: string,
+  /** Null for an automatic import (no staff member made the change). */
+  changedById: string | null,
   note?: string
 ): Promise<{ previousRate: string | null; affected: string[] }> {
   const result = await prisma.$transaction(async (tx) => {

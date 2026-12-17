@@ -281,8 +281,33 @@ so use this form (calls the app directly on localhost):
 | shipment-reconciliation | `0 * * * *` | `wget -qO- --post-data="" --header="Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/shipment-reconciliation` |
 | abandoned-cart | `*/30 * * * *` | `wget -qO- --post-data="" --header="Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/abandoned-cart` |
 | campaigns | `30 3 * * *` | `wget -qO- --post-data="" --header="Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/campaigns` |
+| fetch-gold-rates | `30 4 * * *` | `wget -qO- --post-data="" --header="Authorization: Bearer $CRON_SECRET" http://127.0.0.1:3000/api/cron/fetch-gold-rates` |
 
-`30 3 * * *` is 03:30 UTC = 09:00 IST (the server runs in UTC).
+`30 3 * * *` is 03:30 UTC = 09:00 IST and `30 4 * * *` is 04:30 UTC = 10:00 IST
+(the server runs in UTC).
+
+### Daily gold rate import
+
+`fetch-gold-rates` reads 24K, 22K and 18K from the "Gold Price In Karat" panel of
+`GOLD_RATE_SOURCE_URL` (default: All India Bullion, Delhi) and reprices the
+catalogue. It changes nothing when the page can't be read, the karats don't agree
+with each other (22K ≈ 91.6% and 18K = 75% of 24K), or a rate moves more than
+`GOLD_RATE_MAX_CHANGE_PCT` (default 8%) from the current one. A refused run shows
+as failed under **Dashboard → System health**; enter the rate by hand that day.
+Silver is not imported.
+
+Check what it would do, without saving (app Terminal):
+
+```bash
+wget -qO- --post-data="" --header="Authorization: Bearer $CRON_SECRET" "http://127.0.0.1:3000/api/cron/fetch-gold-rates?dryRun=1"
+```
+
+If the stored rate is stale (for example the demo rate), the first run is refused
+by the 8% limit. After checking the page, run it once by hand with the limit lifted:
+
+```bash
+wget -qO- --post-data="" --header="Authorization: Bearer $CRON_SECRET" "http://127.0.0.1:3000/api/cron/fetch-gold-rates?acceptLargeMove=1"
+```
 
 Check it worked: Admin **Dashboard → System health** shows each job's last run.
 *"never run"* means the task is not wired up. Look again an hour after deploying.
