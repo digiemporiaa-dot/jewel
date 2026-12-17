@@ -3,6 +3,7 @@ import { isAuthorizedCron } from '@/lib/cron';
 import { runJob } from '@/lib/system/jobs';
 import { syncGoldRates } from '@/lib/pricing/gold-feed-sync';
 import { GoldFeedError } from '@/lib/pricing/gold-feed';
+import { expireRateTicker } from '@/lib/rates/ticker-settings';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -30,6 +31,9 @@ async function handler(request: Request) {
     const result = dryRun
       ? await syncGoldRates({ dryRun: true, acceptLargeMove })
       : await runJob('fetch-gold-rates', () => syncGoldRates({ acceptLargeMove }));
+    // The header rate strip is cached by tag; without this it kept showing
+    // yesterday's rates after the catalogue had already been repriced.
+    if (!result.dryRun && result.applied.length) expireRateTicker();
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
     if (e instanceof GoldFeedError) {

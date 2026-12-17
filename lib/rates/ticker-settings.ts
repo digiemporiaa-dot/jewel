@@ -1,5 +1,5 @@
 import 'server-only';
-import { unstable_cache, updateTag } from 'next/cache';
+import { unstable_cache, updateTag, revalidateTag } from 'next/cache';
 import { prisma } from '@/lib/prisma';
 import { resolveSettings, type TickerRate, type TickerSettings } from '@/lib/rates/ticker';
 
@@ -78,4 +78,13 @@ export function revalidateRateTicker(): void {
   // admin save needs. Every caller of this is a Server Action, which is the only
   // place `updateTag` may be called from.
   updateTag(RATE_TICKER_TAG);
+}
+
+/**
+ * The same, from a route handler, where `updateTag` is not allowed. `expire: 0`
+ * drops the cached strip at once, so the next page view reads the new rates
+ * instead of being served the old strip while it refreshes.
+ */
+export function expireRateTicker(): void {
+  revalidateTag(RATE_TICKER_TAG, { expire: 0 });
 }
