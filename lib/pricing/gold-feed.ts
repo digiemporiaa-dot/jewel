@@ -45,34 +45,28 @@ export function htmlToLines(html: string): string[] {
     .filter(Boolean);
 }
 
-const KARAT_LINE = /^(24|22|18)\s*K(?:arat|t)?$/i;
-const PRICE_LINE = /^(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)$/i;
-/** "per 10 g", "per 1 g", "per g", "per gram", "per 10 grams". */
-const UNIT_LINE = /^per\s*(10|1)?\s*(?:g|gm|gms|gram|grams)\.?$/i;
+/**
+ * "<karat> <₹price> per <n> g", matched on the panel's text joined into one run.
+ * The live page splits a label across elements ("24" and "K" in separate tags),
+ * so matching line by line missed every card; joining first makes the pattern
+ * independent of how the card is marked up. The look-behind stops "24" inside
+ * a price such as "₹1,24,426" being read as a label.
+ */
+const KARAT_PRICE =
+  /(?<![\d,.])(24|22|18)\s*K(?:arat|t)?\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*per\s*(10|1)?\s*(?:grams|gram|gms|gm|g)\b\.?/gi;
 
 type Candidate = { karat: Karat; perGram: number; raw: string };
 
-/**
- * Find "<karat> / <₹price> / per <n> g" triples. Labels, prices and units are
- * separate text runs on the page, so they are matched as a short sequence.
- */
+/** Find every "<karat> ₹<price> per <n> g" in the given text runs. */
 export function findKaratPrices(lines: string[]): Candidate[] {
+  const text = lines.join(' ');
   const out: Candidate[] = [];
-  for (let i = 0; i < lines.length; i++) {
-    const k = lines[i]!.match(KARAT_LINE);
-    if (!k) continue;
-    const karat = `${k[1]}K` as Karat;
-    for (let j = i + 1; j <= i + 3 && j < lines.length; j++) {
-      const p = lines[j]!.match(PRICE_LINE);
-      if (!p) continue;
-      const unitLine = lines.slice(j + 1, j + 3).find((l) => UNIT_LINE.test(l));
-      if (!unitLine) break;
-      const grams = Number(unitLine.match(UNIT_LINE)![1] ?? '1');
-      const value = Number(p[1]!.replace(/,/g, ''));
-      if (Number.isFinite(value) && value > 0) {
-        out.push({ karat, perGram: value / grams, raw: `${lines[i]} ${lines[j]} ${unitLine}` });
-      }
-      break;
+  for (const m of text.matchAll(KARAT_PRICE)) {
+    const karat = `${m[1]}K` as Karat;
+    const grams = Number(m[3] ?? '1');
+    const value = Number(m[2]!.replace(/,/g, ''));
+    if (Number.isFinite(value) && value > 0) {
+      out.push({ karat, perGram: value / grams, raw: m[0].replace(/\s+/g, ' ') });
     }
   }
   return out;

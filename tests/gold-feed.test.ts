@@ -38,6 +38,19 @@ describe('gold rate page parser', () => {
     expect(parseGoldRates(DELHI).evidence[0]).toBe('24K ₹1,30,034 per 10 g');
   });
 
+  it('reads the live layout, where "24" and "K" are separate elements', () => {
+    // As served on 17 Dec 2026: text runs "24", "K", "₹1,29,836", "per 10 g".
+    const live = (k: string, price: string) =>
+      `<div><span>${k}</span><span>K</span></div><p>&#8377;${price}</p><span>per 10 g</span>`;
+    const html = page(
+      live('24', '1,29,836') + live('23', '1,24,426') + live('22', '1,18,930') +
+      live('20', '1,08,197') + live('18', '97,377') + live('14', '75,738')
+    );
+    const { rates, evidence } = parseGoldRates(html);
+    expect(rates).toEqual({ '24K': '12983.60', '22K': '11893.00', '18K': '9737.70' });
+    expect(evidence[0]).toBe('24 K ₹1,29,836 per 10 g');
+  });
+
   it('accepts a per-gram layout', () => {
     const html = page(card('24K', '13,003', 'per 1 g') + card('22K', '11,911', 'per 1 g') + card('18K', '9,753', 'per g'));
     expect(parseGoldRates(html).rates['22K']).toBe('11911.00');
