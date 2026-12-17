@@ -11,7 +11,8 @@ export const maxDuration = 60;
 
 /**
  * Import today's 24K / 22K / 18K gold rates from the configured rate page and
- * reprice the catalogue. Meant to run once a day (10:00 IST). Protected by
+ * reprice the catalogue. Meant to run every 30 minutes; a run that finds the
+ * same rates changes nothing. Protected by
  * CRON_SECRET.
  *
  * `?dryRun=1` reads and checks the page and reports what it would change,

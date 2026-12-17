@@ -1,5 +1,5 @@
 /**
- * Daily gold rate import from a public rate page (default: All India Bullion,
+ * Gold rate import (every 30 minutes) from a public rate page (default: All India Bullion,
  * Delhi). The page shows a "Gold Price In Karat" panel, e.g.
  *
  *   24K  ₹1,30,034  per 10 g
