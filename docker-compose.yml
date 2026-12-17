@@ -45,8 +45,10 @@ services:
       timeout: 5s
       start_period: 40s
       retries: 3
-    # Apply migrations then start the server.
-    command: sh -c "npx prisma migrate deploy && node server.js"
+    # No `command:` override. The image's CMD already runs `prisma migrate deploy`
+    # and then `node server.js`. Do not use `npx prisma` here: the runtime image has
+    # no node_modules/.bin, so npx would download whatever Prisma version is newest
+    # instead of the pinned CLI.
 
   # One-off tasks. Uses the `builder` stage because the runtime image ships
   # neither devDependencies nor tsx. Not started by `docker compose up`.

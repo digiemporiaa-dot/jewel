@@ -31,6 +31,9 @@ docker compose up --build -d
 
 ## Coolify — step by step
 
+> The full, current walkthrough is [`COOLIFY.md`](./COOLIFY.md). The summary below
+> is kept for reference.
+
 ### Prerequisites
 
 A VPS (2 vCPU / 4 GB RAM is comfortable for this app + Postgres) with Coolify
@@ -55,7 +58,7 @@ means it is never exposed to the public internet.
 | Field | Value |
 | --- | --- |
 | Repository | `https://github.com/digiemporiaa-dot/jewel` |
-| Branch | `claude/maya-jewellers-ecommerce-8v3un2` (or `main` once merged) |
+| Branch | `main` |
 | Build Pack | **Dockerfile** |
 | Dockerfile location | `/Dockerfile` |
 | Port | `3000` |
@@ -85,20 +88,15 @@ still builds and runs. Full list with comments in `.env.example`.
 
 ### 4. Migrations
 
-The image does **not** migrate on start, so a bad migration can never take the
-site down on its own. Set it explicitly instead - Coolify ->
-**Pre-deployment Command**:
+The image runs `prisma migrate deploy` on every container start, before
+`node server.js`. If it fails, the container exits and Coolify keeps the previous
+version. **Do not** add `npx prisma migrate deploy` as a Pre-deployment Command:
+the runtime image has no `node_modules/.bin`, so `npx` would fetch the newest
+Prisma, not the pinned one.
 
-```
-npx prisma migrate deploy
-```
-
-Seed the demo catalogue once (optional - skip if importing real products), from
-Coolify's terminal for the container:
-
-```bash
-npx prisma db seed
-```
+Seeding needs `tsx`, which the runtime image doesn't include. Run it from your
+machine against a temporarily public database (see `COOLIFY.md`, step 6). Only do
+this on a fresh database, because the seed wipes the catalogue.
 
 ### 5. Domain, TLS and health
 
@@ -114,9 +112,11 @@ npx prisma db seed
 Coolify -> **Scheduled Tasks**, one per row in the cron table below. Each is an
 HTTP call carrying the shared secret:
 
+Coolify runs the command inside the app container (Alpine: `wget`, no `curl`):
+
 ```bash
-curl -fsS -X POST https://your-domain.com/api/cron/recompute-prices \
-  -H "Authorization: Bearer $CRON_SECRET"
+wget -qO- --post-data="" --header="Authorization: Bearer $CRON_SECRET" \
+  http://127.0.0.1:3000/api/cron/recompute-prices
 ```
 
 ### 7. Verify the deployment
@@ -257,8 +257,7 @@ Recommended practice:
   Ship container logs to your aggregator of choice; filter on `event`:
   `pricing.failure`, `payment.failure`, `shipping.failure`, `webhook.failure`,
   `order.creation_failure`, `inventory.conflict`.
-- **Health check** — point the platform probe at `/` (renders even if the database
-  is briefly unavailable) or `/api/auth/session` for a deeper check.
+- **Health check** — point the platform probe at `/api/health` (see above).
 - **What to alert on:**
   - Any `payment.failure` / `order.creation_failure` spike.
   - `WebhookEvent` rows stuck in `FAILED` (they are reprocessable — redeliver).
