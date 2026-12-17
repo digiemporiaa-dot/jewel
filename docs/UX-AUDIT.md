@@ -40,7 +40,7 @@ Checked on the live site:
 
 **Cause:** the database was never seeded or bootstrapped. The menu fallback links to categories and pages that don't exist.
 **Fix:**
-- `npm run db:bootstrap` creates 7 policy pages (privacy, terms, shipping-returns, contact, jewellery-care, hallmark, certifications) without touching existing data. Run it the same way as the seed (database temporarily public). See `docs/COOLIFY.md` step 6.
+- `npm run db:bootstrap` (or the seed) creates 7 policy pages (privacy, terms, shipping-returns, contact, jewellery-care, hallmark, certifications) without touching existing data. They are created as **DRAFT**, so they keep returning 404 until you review and **Publish** each one in **Admin → CMS**. Run bootstrap the same way as the seed (database temporarily public). See `docs/COOLIFY.md` step 6.
 - Create the categories in **Admin → Categories**, and the "Our Story" (`about`) page in **Admin → CMS**.
 - Or remove the categories you don't need from **Admin → Navigation**.
 
