@@ -1,6 +1,7 @@
 'use client';
 
 import { useState, useEffect } from 'react';
+import { createPortal } from 'react-dom';
 import Link from 'next/link';
 import { MenuIcon, CloseIcon } from '@/components/icons';
 import type { NavLink } from '@/lib/navigation';
@@ -37,13 +38,17 @@ export default function MobileMenu({
         aria-label="Open menu"
         aria-expanded={open}
         onClick={() => setOpen(true)}
-        className="p-1.5 text-ink"
+        className="inline-flex h-11 w-11 items-center justify-center -ml-2.5 text-ink"
       >
         <MenuIcon width={22} height={22} />
       </button>
 
-      {open && (
-        <div className="fixed inset-0 z-50 lg:hidden" role="dialog" aria-modal="true">
+      {/* Portalled to <body>: inside the header the drawer was trapped in the
+          header's z-40 stacking context, so the z-50 cookie banner sat on top
+          of the open menu whatever z-index the drawer itself had. `open` is
+          only ever true after a click, so `document` always exists here. */}
+      {open && createPortal(
+        <div className="fixed inset-0 z-[60] lg:hidden" role="dialog" aria-modal="true">
           <div
             className="absolute inset-0 bg-ink/40"
             onClick={() => setOpen(false)}
@@ -56,7 +61,7 @@ export default function MobileMenu({
                 type="button"
                 aria-label="Close menu"
                 onClick={() => setOpen(false)}
-                className="p-1.5"
+                className="inline-flex h-11 w-11 items-center justify-center -mr-2.5"
               >
                 <CloseIcon width={22} height={22} />
               </button>
@@ -96,7 +101,8 @@ export default function MobileMenu({
               </Link>
             </div>
           </nav>
-        </div>
+        </div>,
+        document.body,
       )}
     </>
   );

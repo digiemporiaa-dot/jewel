@@ -126,6 +126,6 @@ On mobile the banner is about 290px tall and covers the hero's second button, "B
 ## Fix order
 
 1. **Admin content (today, no code):** run bootstrap, add categories and the About page, enter metal rates, add 10+ products with photos, upload hero images. This fixes C1 and C2.
-2. **Code (one small PR):** C3 colour tokens, H1 tap targets, H2 Subscribe contrast, H3 12px eyebrow, H4 compact cookie banner, M1 empty-state copy.
+2. **Code (one small PR):** C3 colour tokens, H1 tap targets, H2 Subscribe contrast, H3 12px eyebrow, H4 compact cookie banner, M1 empty-state copy. ✅ Done. The same change also fixed two bugs found while checking it: the open mobile menu sat under the cookie banner (the header's stacking context trapped it, so it is now portalled to `<body>`), and the banner had no background at all (`bg-paper/98` is not on Tailwind's opacity scale).
 3. **Then:** M2 breadcrumbs, M3/M4 form button behaviour, M5 nav restructure.
 4. **Re-audit with real products:** product page, image zoom/gallery, price breakup, size guide, cart, checkout and Razorpay flow. These couldn't be audited yet because the store has no products.

@@ -57,17 +57,17 @@ export default function ConsentBanner({ config }: { config: PublicTagConfig }) {
       role="dialog"
       aria-live="polite"
       aria-label="Cookie preferences"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/98 backdrop-blur-sm"
+      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 backdrop-blur-sm"
     >
-      <div className="shell py-4 flex flex-col sm:flex-row sm:items-center gap-3 sm:gap-6">
-        <p className="text-sm text-ink-soft leading-relaxed flex-1">
+      <div className="shell py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-6">
+        <p className="text-xs sm:text-sm text-ink-soft leading-snug sm:leading-relaxed flex-1">
           {config.consentBannerText ?? DEFAULT_BANNER_TEXT}
         </p>
-        <div className="flex items-center gap-2 shrink-0">
-          <button type="button" onClick={() => decide('denied')} className="btn-outline text-xs px-4">
+        <div className="grid grid-cols-2 sm:flex items-center gap-2 shrink-0">
+          <button type="button" onClick={() => decide('denied')} className="btn-outline text-xs px-4 py-2.5 sm:py-[0.85rem]">
             {implied ? 'Opt out' : 'Decline'}
           </button>
-          <button type="button" onClick={() => decide('granted')} className="btn-primary text-xs px-4">
+          <button type="button" onClick={() => decide('granted')} className="btn-primary text-xs px-4 py-2.5 sm:py-[0.85rem]">
             Accept
           </button>
         </div>

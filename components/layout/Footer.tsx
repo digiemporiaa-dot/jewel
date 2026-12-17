@@ -92,7 +92,7 @@ export default async function Footer() {
               aria-label="Email"
               className="flex-1 min-w-0 bg-transparent border-b border-paper/30 focus:border-brass py-2 text-sm outline-none placeholder:text-paper/50"
             />
-            <button type="submit" className="btn-primary bg-brass hover:bg-brass/90 shrink-0 whitespace-nowrap">
+            <button type="submit" className="btn-primary bg-brass text-ink hover:bg-brass/90 shrink-0 whitespace-nowrap">
               Subscribe
             </button>
           </form>

@@ -3,6 +3,9 @@ import type { Listing } from '@/lib/storefront';
 import ProductGrid from '@/components/storefront/ProductGrid';
 import FilterSort from '@/components/storefront/FilterSort';
 
+// The same keys FilterSort counts as active filters.
+const FILTER_KEYS = ['metal', 'purity', 'avail', 'occasion', 'priceMin', 'priceMax'];
+
 type Facets = { metals: { label: string; value: string }[]; purities: string[]; occasions: string[] };
 
 export default function ListingView({
@@ -28,7 +31,11 @@ export default function ListingView({
 
       <FilterSort facets={facets} total={listing.total} />
 
-      <ProductGrid products={listing.items} savedIds={savedIds} />
+      <ProductGrid
+        products={listing.items}
+        savedIds={savedIds}
+        filtered={FILTER_KEYS.some((k) => searchParams[k])}
+      />
 
       {listing.totalPages > 1 && (
         <nav className="mt-10 flex items-center justify-center gap-3 text-sm" aria-label="Pagination">
