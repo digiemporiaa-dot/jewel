@@ -9,10 +9,12 @@ import RateTicker from '@/components/layout/RateTicker';
 import MobileMenu from '@/components/layout/MobileMenu';
 import { SearchIcon, HeartIcon, BagIcon, UserIcon } from '@/components/icons';
 
-function CountBadge({ count }: { count: number }) {
+// `place` positions the badge: the mobile icons sit in 44px tap boxes, so the
+// badge is pulled in to stay on the icon's corner rather than the box's.
+function CountBadge({ count, place = '-top-1.5 -right-1.5' }: { count: number; place?: string }) {
   if (count <= 0) return null;
   return (
-    <span className="absolute -top-1.5 -right-1.5 grid place-items-center min-w-[16px] h-4 px-1 text-[0.6rem] leading-none bg-brass text-paper rounded-full">
+    <span className={`absolute ${place} grid place-items-center min-w-[16px] h-4 px-1 text-[0.6rem] leading-none bg-brass text-paper rounded-full`}>
       {count > 99 ? '99+' : count}
     </span>
   );
@@ -52,17 +54,17 @@ export default async function Header() {
                 wordmarkClassName="font-heading text-xl tracking-wide"
               />
             </Link>
-            <div className="flex items-center gap-3">
-              <Link href="/search" aria-label="Search" className="p-1.5">
+            <div className="flex items-center -mr-2.5">
+              <Link href="/search" aria-label="Search" className="inline-flex h-11 w-11 items-center justify-center">
                 <SearchIcon />
               </Link>
-              <Link href="/wishlist" aria-label="Wishlist" className="relative p-1.5">
+              <Link href="/wishlist" aria-label="Wishlist" className="relative inline-flex h-11 w-11 items-center justify-center">
                 <HeartIcon />
-                <CountBadge count={wishCount} />
+                <CountBadge count={wishCount} place="top-1 right-1" />
               </Link>
-              <Link href="/cart" aria-label="Cart" className="relative p-1.5">
+              <Link href="/cart" aria-label="Cart" className="relative inline-flex h-11 w-11 items-center justify-center">
                 <BagIcon />
-                <CountBadge count={cartCount} />
+                <CountBadge count={cartCount} place="top-1 right-1" />
               </Link>
             </div>
           </div>
