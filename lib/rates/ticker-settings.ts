@@ -11,7 +11,7 @@ import { resolveSettings, type TickerRate, type TickerSettings } from '@/lib/rat
  * busting the tag when an admin saves a rate is what the brief means by
  * "revalidate when rates change; do not poll from the client" — the alternative
  * is either a stale strip or a fetch on every page view for a number that
- * changes once a day.
+ * changes a few times a day at most.
  *
  * Errors propagate out of the cached function deliberately: `unstable_cache`
  * does not store a rejection, so a transient database failure cannot pin an

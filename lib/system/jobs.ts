@@ -55,8 +55,8 @@ export const JOBS: {
   },
   {
     name: 'fetch-gold-rates',
-    label: 'Daily gold rate import',
-    expectedEveryMinutes: 24 * 60,
+    label: 'Gold rate import (every 30 min)',
+    expectedEveryMinutes: 30,
     consequence: 'Gold rates are not picked up from the rate page; the shop keeps selling at the last rate entered by hand.',
   },
 ];

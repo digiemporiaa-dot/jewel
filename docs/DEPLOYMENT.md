@@ -176,7 +176,7 @@ them from Coolify's scheduled tasks, or any external scheduler:
 | `/api/cron/shipment-reconciliation` | hourly | Poll couriers for shipments whose webhooks were missed |
 | `/api/cron/abandoned-cart` | every 30 min | Staged abandoned-cart reminders |
 | `/api/cron/campaigns` | daily 09:00 IST | Birthday / anniversary greetings |
-| `/api/cron/fetch-gold-rates` | daily 10:00 IST | Import 24K/22K/18K gold rates from `GOLD_RATE_SOURCE_URL` (optional) |
+| `/api/cron/fetch-gold-rates` | every 30 min | Import 24K/22K/18K gold rates from `GOLD_RATE_SOURCE_URL` (optional) |
 
 ```bash
 curl -X POST https://your-domain/api/cron/recompute-prices \

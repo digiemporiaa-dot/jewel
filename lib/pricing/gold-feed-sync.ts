@@ -23,7 +23,7 @@ const config = () => ({
 
 async function fetchPage(url: string): Promise<string> {
   const res = await fetch(url, {
-    headers: { 'User-Agent': 'MayaJewellers-RateSync/1.0 (daily rate check)', Accept: 'text/html' },
+    headers: { 'User-Agent': 'MayaJewellers-RateSync/1.0 (rate check every 30 min)', Accept: 'text/html' },
     cache: 'no-store',
     signal: AbortSignal.timeout(20_000),
   });
