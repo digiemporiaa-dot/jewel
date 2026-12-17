@@ -210,55 +210,61 @@ reachable and `503` when it is not. (The Dockerfile also carries this as a
 
 ---
 
-## 6. Load the starter data (first install only)
+## 6. Load the demo store (optional, first install only)
 
-The seed creates store settings, metals and rates, categories, 20 demo products,
-CMS pages and the **staff accounts** — without it there is no admin login.
+`prisma/demo/demo-data.sql` holds a complete demo store: 20 products with
+images (in `public/products`), 12 categories with images, 3 collections, metal
+rates with prices already calculated, making charges, menus, the homepage with
+hero images, the About page, 7 published policy pages with sample text, 2 blog
+posts and the email campaigns. It ships inside the image, so nothing has to run
+on your own machine.
 
-> ⚠️ `seed.ts` **deletes the catalogue first**. Run it once, on an empty database,
-> never on a live store. (For a live store use `npm run db:bootstrap`, which only
-> adds missing menus and policy pages.)
+> ⚠️ It **replaces** the catalogue, menus, pages, blog and store settings.
+> Staff users, customers and orders are not touched. Never run it on a store that
+> already has real products.
 
-The production image does not include `tsx`, so run the seed from your own
-machine against a temporarily exposed database:
-
-1. Postgres resource → enable **Make it publicly available**, set a
-   **Public Port** (e.g. `54321`), restart the DB. Copy the **public** URL.
-2. On your machine, in a checkout of the repo:
-
-   ```bash
-   npm ci
-   ```
+1. Create your admin user first (step 7).
+2. App → **Terminal** → run:
 
    ```bash
-   DATABASE_URL="postgres://postgres:<password>@<server-ip>:54321/postgres" npm run db:seed
+   node /opt/prisma-cli/node_modules/prisma/build/index.js db execute --file /app/prisma/demo/demo-data.sql --schema /app/prisma/schema.prisma
    ```
 
-3. **Turn "Make it publicly available" off again** and restart the DB.
+   It prints `Script executed successfully.` It runs in one transaction, so on
+   any error nothing is changed.
+3. **Restart** the app so cached settings and menus reload.
+4. Replace the demo details: **Store Settings** (phone, address, GSTIN are fake),
+   **Metal Rates** (demo rates), and the sample text on Privacy, Terms and Contact.
 
-Seeded staff logins (all with password `Maya@12345`):
+The demo images are illustrations, not photographs. Replace them with real
+product photos before launch.
 
-| Email | Role |
-| --- | --- |
-| `superadmin@maya.local` | Super Admin |
-| `admin@maya.local` | Admin |
-| `catalog@maya.local` | Catalog Manager |
-| `sales@maya.local` | Sales Executive |
-| `dispatch@maya.local` | Dispatch |
+> Do **not** run `npm run db:seed` against production: it deletes every staff
+> user, including the admin you created.
 
----
+## 7. Create the admin user, then set up the store
 
-## 7. First sign-in and store setup
+Coolify → PostgreSQL resource → **Terminal** → `psql -U postgres -d postgres`, then
+(email in lowercase, password of 10+ characters, no single quotes):
 
-1. Go to `https://shop.example.com/admin` and sign in as `superadmin@maya.local`.
-2. **Change every seeded password now**, or delete the staff accounts you don't need
-   (**Admin → Staff**). Add your real staff with real emails.
-3. **Store Settings** — brand name, logo, phone, WhatsApp, address, GST number.
-   Nothing is hard-coded; the site shows placeholders until you fill these in.
-4. **Metal rates** — enter today's gold/silver/platinum rates.
-5. Replace or archive the 20 demo products.
+```sql
+CREATE EXTENSION IF NOT EXISTS pgcrypto;
+INSERT INTO "User" (id, email, name, "passwordHash", role, "isActive", "createdAt", "updatedAt")
+VALUES (gen_random_uuid()::text, 'owner@example.com', 'Owner',
+        crypt('YourStrongPassword', gen_salt('bf', 10)), 'SUPER_ADMIN', true, now(), now())
+ON CONFLICT (email) DO UPDATE
+SET "passwordHash" = EXCLUDED."passwordHash", role = 'SUPER_ADMIN', "isActive" = true, "updatedAt" = now();
+DROP EXTENSION pgcrypto;
+```
 
----
+Running it again with the same email resets that password.
+
+Then sign in at `/admin`:
+
+1. **Store Settings**: brand name, logo, phone, WhatsApp, address, GST number.
+2. **Metal Rates**: today's gold, silver and platinum rates.
+3. **Staff**: add the rest of your team with their own roles.
+4. Replace the demo products, or add your own if you skipped step 6.
 
 ## 8. Scheduled tasks (do not skip)
 
