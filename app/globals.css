@@ -18,6 +18,20 @@
   --line-strong: #cfc6b8;
   --brass: #a8813c;
 
+  /* The same palette as space-separated RGB channels. Tailwind reads these so
+     opacity modifiers (`text-paper/70`, `bg-ink/40`) work: with a plain var()
+     colour Tailwind cannot apply alpha and silently emits no CSS at all.
+     Keep each line in step with the hex value above. */
+  --paper-rgb: 250 248 244;
+  --paper-2-rgb: 241 236 228;
+  --ink-rgb: 22 21 19;
+  --ink-soft-rgb: 95 89 80;
+  --velvet-rgb: 23 54 44;
+  --velvet-2-rgb: 13 33 25;
+  --line-rgb: 228 222 212;
+  --line-strong-rgb: 207 198 184;
+  --brass-rgb: 168 129 60;
+
   /* Fonts are injected by next/font as --font-heading / --font-body on <html>.
      The families themselves are chosen in app/layout.tsx — nothing here or in a
      component names one, so a rebrand is a one-file change. */

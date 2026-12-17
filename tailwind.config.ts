@@ -2,8 +2,8 @@ import type { Config } from 'tailwindcss';
 
 /**
  * Design tokens are the single source of truth in app/globals.css (CSS variables).
- * Tailwind maps to those variables so the palette stays centralized and themable
- * per-brand (multi-brand / white-label requirement).
+ * Tailwind maps to their `-rgb` channel twins so opacity modifiers work, and the
+ * palette stays centralized and themable per-brand (white-label requirement).
  */
 const config: Config = {
   content: [
@@ -14,15 +14,15 @@ const config: Config = {
   theme: {
     extend: {
       colors: {
-        paper: 'var(--paper)',
-        'paper-2': 'var(--paper-2)',
-        ink: 'var(--ink)',
-        'ink-soft': 'var(--ink-soft)',
-        velvet: 'var(--velvet)',
-        'velvet-2': 'var(--velvet-2)',
-        line: 'var(--line)',
-        'line-strong': 'var(--line-strong)',
-        brass: 'var(--brass)',
+        paper: 'rgb(var(--paper-rgb) / <alpha-value>)',
+        'paper-2': 'rgb(var(--paper-2-rgb) / <alpha-value>)',
+        ink: 'rgb(var(--ink-rgb) / <alpha-value>)',
+        'ink-soft': 'rgb(var(--ink-soft-rgb) / <alpha-value>)',
+        velvet: 'rgb(var(--velvet-rgb) / <alpha-value>)',
+        'velvet-2': 'rgb(var(--velvet-2-rgb) / <alpha-value>)',
+        line: 'rgb(var(--line-rgb) / <alpha-value>)',
+        'line-strong': 'rgb(var(--line-strong-rgb) / <alpha-value>)',
+        brass: 'rgb(var(--brass-rgb) / <alpha-value>)',
       },
       fontFamily: {
         heading: ['var(--font-heading)', 'Playfair Display', 'Georgia', 'serif'],
