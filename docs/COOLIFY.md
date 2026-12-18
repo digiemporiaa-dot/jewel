@@ -286,17 +286,21 @@ so use this form (calls the app directly on localhost):
 `30 3 * * *` is 03:30 UTC = 09:00 IST (the server runs in UTC). `*/30 * * * *`
 runs at :00 and :30 of every hour, whatever the time zone.
 
-### Gold rate import (every 30 minutes)
+### Gold and silver rate import (every 30 minutes)
 
 `fetch-gold-rates` reads 24K, 22K and 18K from the "Gold Price In Karat" panel of
-`GOLD_RATE_SOURCE_URL` (default: All India Bullion, Delhi) and reprices the
-catalogue. It changes nothing when the page can't be read, the karats don't agree
+`GOLD_RATE_SOURCE_URL` (default: All India Bullion, Delhi), and fine silver from
+its "RETAIL 999 per kg" line, then reprices the catalogue. Each silver purity is
+priced from the 999 rate by its fineness: 925 silver = 999 rate ÷ 1000 × 0.925. It changes nothing when the page can't be read, the karats don't agree
 with each other (22K ≈ 91.6% and 18K = 75% of 24K), or a rate moves more than
 `GOLD_RATE_MAX_CHANGE_PCT` (default 8%) from the current one. A refused run shows
 as failed under **Dashboard → System health** and the next run tries again; if it
 keeps failing, enter the rate by hand. A run that finds the same rates writes
-nothing, so the rate history only grows when the rate really changes. Silver is
-not imported.
+nothing, so the rate history only grows when the rate really changes.
+
+Silver is checked on its own. If its line can't be read or its move is over the
+limit, gold is still updated, silver keeps its old rate, and the run shows as
+failed with the silver reason.
 
 Check what it would do, without saving (app Terminal):
 

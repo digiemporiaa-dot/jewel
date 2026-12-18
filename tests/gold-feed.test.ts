@@ -1,5 +1,7 @@
 import { describe, it, expect } from 'vitest';
-import { parseGoldRates, checkMove, htmlToLines, GoldFeedError } from '@/lib/pricing/gold-feed';
+import {
+  parseGoldRates, parseSilverRate, silverRateFor, checkMove, htmlToLines, GoldFeedError,
+} from '@/lib/pricing/gold-feed';
 
 /**
  * The daily gold import reads a third-party page, so the parser is the part
@@ -94,5 +96,46 @@ describe('day-on-day move limit', () => {
   });
   it('refuses a jump beyond the limit', () => {
     expect(() => checkMove('22K', '6560.00', '11911.10', 8)).toThrow(/more than the 8% limit/);
+  });
+});
+
+describe('silver rate', () => {
+  // Text the production server received on 18 Dec 2026, as markup.
+  const live = `<div>Silver 999 <span>▼ &#8377;1,488/kg</span> (-0.96%) vs previous close</div>
+    <p>Silver <b>&#8377;1,53,378</b> per kg</p>
+    <section><p>Silver</p><h2>Silver Products</h2><p>Per kg · retail, RTGS and with GST</p>
+      <div><p>RETAIL 999</p><span>per kg</span><p>&#8377;1,53,378</p><small>▼ 1,488</small></div>
+      <div><p>RTGS 999</p><span>per kg</span><p>&#8377;1,48,148</p></div>
+      <div><p>999 WITH GST</p><span>per kg</span><p>&#8377;1,52,592</p></div></section>
+    <p>1 kg silver price <b>&#8377;1,53,378</b> 999 fine, Delhi</p>`;
+
+  it('reads RETAIL 999 per kg and stores it per gram', () => {
+    const { perGram999, evidence } = parseSilverRate(live);
+    expect(perGram999).toBe('153.38');
+    expect(evidence[0]).toBe('RETAIL 999 per kg ₹1,53,378');
+    expect(evidence).toHaveLength(3);
+  });
+
+  it('prices a silver purity by its fineness', () => {
+    expect(silverRateFor('153.38', 0.925)).toBe('141.88');
+    expect(silverRateFor('153.38', 0.999)).toBe('153.38');
+  });
+
+  it('refuses when the panel is missing', () => {
+    expect(() => parseSilverRate('<p>Silver ₹1,53,378 per kg</p>')).toThrow(/RETAIL 999 per kg/);
+  });
+
+  it('refuses when the page contradicts itself', () => {
+    const html = live.replace('<b>&#8377;1,53,378</b> per kg', '<b>&#8377;1,43,378</b> per kg');
+    expect(() => parseSilverRate(html)).toThrow(GoldFeedError);
+  });
+
+  it('refuses an implausible unit (per gram figure shown as per kg)', () => {
+    expect(() => parseSilverRate('<p>RETAIL 999 per kg ₹153</p>')).toThrow(/plausible/);
+  });
+
+  it('still reads the gold cards on a page that also carries silver', () => {
+    expect(parseGoldRates(DELHI).rates['24K']).toBe('13003.40');
+    expect(parseSilverRate(DELHI).perGram999).toBe('154.67');
   });
 });

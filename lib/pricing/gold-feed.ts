@@ -1,5 +1,5 @@
 /**
- * Gold rate import (every 30 minutes) from a public rate page (default: All India Bullion,
+ * Gold and silver rate import (every 30 minutes) from a public rate page (default: All India Bullion,
  * Delhi). The page shows a "Gold Price In Karat" panel, e.g.
  *
  *   24K  ₹1,30,034  per 10 g
@@ -74,6 +74,55 @@ export function findKaratPrices(lines: string[]): Candidate[] {
 
 export class GoldFeedError extends Error {}
 
+/** Plausible fine (999) silver ₹/gram. Wide on purpose: it only catches unit mistakes. */
+const MIN_SILVER_PER_GRAM = 30;
+const MAX_SILVER_PER_GRAM = 2_000;
+
+const num = (raw: string) => Number(raw.replace(/,/g, ''));
+
+/**
+ * Fine (999) silver, ₹ per gram, from the page's "Silver Products" panel:
+ * "RETAIL 999 per kg ₹1,53,378". The page repeats the same number elsewhere
+ * ("Silver ₹1,53,378 per kg", "1 kg silver price ₹1,53,378"); when those are
+ * present they must agree, so a misread panel is caught rather than applied.
+ */
+export function parseSilverRate(html: string): { perGram999: string; evidence: string[] } {
+  const text = htmlToLines(html).join(' ');
+  const retail = text.match(/RETAIL\s*999\s*per\s*kg\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)/i);
+  if (!retail) {
+    throw new GoldFeedError('No "RETAIL 999 per kg" silver price found on the page. The page layout may have changed.');
+  }
+  const perKg = num(retail[1]!);
+  const checks = [
+    /\bSilver\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)\s*per\s*kg/i,
+    /\b1\s*kg\s*silver\s*price\s*(?:₹|Rs\.?|INR)\s*([\d,]+(?:\.\d+)?)/i,
+  ];
+  const evidence = [retail[0].replace(/\s+/g, ' ')];
+  for (const re of checks) {
+    const m = text.match(re);
+    if (!m) continue;
+    if (Math.abs(num(m[1]!) / perKg - 1) > 0.005) {
+      throw new GoldFeedError(`Conflicting silver prices on the page: "${evidence[0]}" vs "${m[0]}".`);
+    }
+    evidence.push(m[0].replace(/\s+/g, ' '));
+  }
+  const perGram = perKg / 1000;
+  if (!(perGram >= MIN_SILVER_PER_GRAM && perGram <= MAX_SILVER_PER_GRAM)) {
+    throw new GoldFeedError(`Silver rate ₹${perGram.toFixed(2)}/g is outside the plausible range; refusing it.`);
+  }
+  return { perGram999: perGram.toFixed(2), evidence };
+}
+
+/**
+ * A silver purity's rate from the fine-silver rate, by its fineness:
+ * 925 silver = 999 rate × 0.925. Fine silver (0.999 and above) takes the 999
+ * rate as it is.
+ */
+export function silverRateFor(perGram999: string, fineness: number): string {
+  const factor = fineness >= 0.999 ? 1 : fineness;
+  return (Number(perGram999) * factor).toFixed(2);
+}
+
 /** Parse and validate. Throws GoldFeedError with a readable reason. */
 export function parseGoldRates(html: string): { rates: GoldRates; evidence: string[] } {
   const lines = htmlToLines(html);
@@ -119,7 +168,7 @@ export function parseGoldRates(html: string): { rates: GoldRates; evidence: stri
 }
 
 /** Reject a day-on-day move larger than `maxChangePct` against the current rate. */
-export function checkMove(karat: Karat, current: string | null, next: string, maxChangePct: number): void {
+export function checkMove(karat: string, current: string | null, next: string, maxChangePct: number): void {
   if (!current) return;
   const move = Math.abs(Number(next) / Number(current) - 1) * 100;
   if (move > maxChangePct) {
