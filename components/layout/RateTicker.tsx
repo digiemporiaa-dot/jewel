@@ -2,7 +2,7 @@ import { getTickerData } from '@/lib/rates/ticker-settings';
 import { formatCurrency } from '@/lib/utils/format';
 import { cn } from '@/lib/utils/cn';
 import {
-  selectRates, asOn, isStale, tickerBackground, type TickerRate,
+  selectRates, asOn, isStale, tickerBackground, tickerLabel, type TickerRate,
 } from '@/lib/rates/ticker';
 
 /**
@@ -91,7 +91,7 @@ function Items({
           key={r.purityId}
           className="whitespace-nowrap px-5 text-[0.7rem] tracking-[0.12em] uppercase"
         >
-          <span className={theme.muted}>{r.metalName} {r.purityName}</span>{' '}
+          <span className={theme.muted}>{tickerLabel(r)}</span>{' '}
           <span className={cn('font-medium', theme.strong)}>{formatCurrency(r.ratePerGram)}/g</span>
         </span>
       ))}

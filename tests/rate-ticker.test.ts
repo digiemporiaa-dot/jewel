@@ -1,7 +1,7 @@
 import { describe, it, expect } from 'vitest';
 import {
   resolveSettings, selectRates, asOn, formatAsOn, isStale, clampSpeed,
-  tickerBackground, isTickerBackground, TICKER_DEFAULTS,
+  tickerBackground, isTickerBackground, tickerLabel, TICKER_DEFAULTS,
   MIN_SPEED_SECONDS, MAX_SPEED_SECONDS, STALE_AFTER_HOURS,
   type TickerRate,
 } from '@/lib/rates/ticker';
@@ -242,5 +242,15 @@ describe('the strip carries the rate, not a timestamp', () => {
     const breakup = readFileSync('app/(storefront)/p/[slug]/PriceBreakup.tsx', 'utf8');
     expect(breakup).toContain('Rate as of');
     expect(breakup).toContain('Metal rate used');
+  });
+});
+
+describe('tickerLabel', () => {
+  it('prefixes the metal when the purity does not name it', () => {
+    expect(tickerLabel({ metalName: 'Gold', purityName: '22K' })).toBe('Gold 22K');
+  });
+  it('does not repeat a metal the purity already names', () => {
+    expect(tickerLabel({ metalName: 'Silver', purityName: '925 Silver' })).toBe('925 Silver');
+    expect(tickerLabel({ metalName: 'Platinum', purityName: 'platinum 950' })).toBe('platinum 950');
   });
 });

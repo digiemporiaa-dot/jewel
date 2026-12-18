@@ -24,6 +24,16 @@ export type TickerRate = {
   effectiveFrom: string;
 };
 
+/**
+ * "Gold 22K", but "925 Silver" rather than "Silver 925 Silver": a purity named
+ * after its metal already says which metal it is.
+ */
+export function tickerLabel(rate: Pick<TickerRate, 'metalName' | 'purityName'>): string {
+  const metal = rate.metalName.trim();
+  const purity = rate.purityName.trim();
+  return purity.toLowerCase().includes(metal.toLowerCase()) ? purity : `${metal} ${purity}`;
+}
+
 /** Background tokens an operator may choose. Names, never CSS. */
 export const TICKER_BACKGROUNDS = {
   velvet: { label: 'Velvet (dark green)', bar: 'bg-velvet text-paper', muted: 'text-paper/60', strong: 'text-paper' },
