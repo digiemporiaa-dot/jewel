@@ -43,6 +43,7 @@ export default async function CollectionPage({
   const [facets, saved] = await Promise.all([getFilterFacets(), getWishlistProductIds(await getSessionToken())]);
 
   return (
-    <ListingView listing={listing} facets={facets} savedIds={saved} basePath={`/collection/${slug}`} searchParams={sp} />
+    <ListingView listing={listing} facets={facets} savedIds={saved} basePath={`/collection/${slug}`} searchParams={sp}
+      crumbs={[{ name: 'Collections', path: '/collections' }, { name: listing.title, path: `/collection/${slug}` }]} />
   );
 }

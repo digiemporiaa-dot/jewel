@@ -87,11 +87,19 @@ describe('the two buttons', () => {
     expect(screen.getByText(/New here\? Create an account to save your details and track orders/i)).toBeTruthy();
   });
 
-  it('stay disabled until the address looks like one', () => {
+  it('stay pressable and say what is missing instead of greying out', () => {
+    // A disabled button gave no reason; customers pressed it and nothing happened.
     render(<AccountLogin />);
-    expect((loginBtn() as HTMLButtonElement).disabled).toBe(true);
-    fireEvent.change(email(), { target: { value: 'ananya@example.com' } });
     expect((loginBtn() as HTMLButtonElement).disabled).toBe(false);
+    fireEvent.click(loginBtn());
+    expect(screen.getByRole('alert').textContent).toMatch(/Enter your email address/);
+    expect(sendSignupOtp).not.toHaveBeenCalled();
+
+    fireEvent.change(email(), { target: { value: 'ananya@' } });
+    expect(screen.queryByRole('alert')).toBeNull();
+    fireEvent.click(loginBtn());
+    expect(screen.getByRole('alert').textContent).toMatch(/looks incomplete/);
+    expect(sendSignupOtp).not.toHaveBeenCalled();
   });
 });
 
