@@ -7,6 +7,7 @@ import { getStoreSettings } from '@/lib/store';
 import { getCurrentCustomer } from '@/lib/customer-session';
 import { listAddresses } from '@/lib/addresses';
 import CheckoutClient from './CheckoutClient';
+import { CheckoutHeader, CheckoutFooter } from './CheckoutChrome';
 import { privateMetadata } from '@/lib/seo/metadata';
 
 export const dynamic = 'force-dynamic';
@@ -25,7 +26,18 @@ export default async function CheckoutPage() {
   const codAllowed = store.codMaxOrderValue != null && grand.lte(new Decimal(store.codMaxOrderValue.toString()));
   const panRequired = store.panThreshold != null && grand.gt(new Decimal(store.panThreshold.toString()));
 
+  // Reassurance beside the Pay button. Only what the shop has actually set up
+  // is claimed: the hallmark line needs a BIS registration on file, and the
+  // returns line is the store's own policy text, not a promise written here.
+  const trust = [
+    store.bisRegistrationGold || store.bisRegistrationSilver ? 'BIS hallmarked jewellery' : null,
+    'Insured, fully tracked delivery',
+    store.returnPolicy,
+  ].filter((t): t is string => Boolean(t));
+
   return (
+    <>
+    <CheckoutHeader />
     <div className="shell py-8 sm:py-12">
       <h1 className="text-3xl mb-6">Checkout</h1>
       {/*
@@ -82,7 +94,11 @@ export default async function CheckoutPage() {
         panRequired={panRequired}
         codAllowed={codAllowed}
         brandName={store.brandName}
+        trust={trust}
+        rateLockMinutes={store.rateLockMinutes}
       />
     </div>
+    <CheckoutFooter />
+    </>
   );
 }

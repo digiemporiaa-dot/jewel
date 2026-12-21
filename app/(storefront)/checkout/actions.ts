@@ -350,3 +350,9 @@ export async function previewCouponAction(code: string): Promise<CouponPreview> 
     grandTotal: totals.grandTotal,
   };
 }
+
+/** City and state for a pincode, to fill the address form. Advisory only. */
+export async function lookupPincodeAction(pincode: string): Promise<{ city: string; state: string | null } | null> {
+  const { lookupPincode } = await import('@/lib/address/pincode-lookup');
+  return lookupPincode(String(pincode ?? '').trim());
+}

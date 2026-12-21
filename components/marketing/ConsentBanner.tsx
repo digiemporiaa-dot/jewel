@@ -1,6 +1,7 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
+import { usePathname } from 'next/navigation';
 import type { PublicTagConfig } from '@/lib/marketing/tags';
 import {
   CONSENT_COOKIE,
@@ -28,6 +29,7 @@ export default function ConsentBanner({ config }: { config: PublicTagConfig }) {
   const choice = useConsentChoice();
   const ready = useHydrated();
   const [reopened, setReopened] = useState(false);
+  const onCheckout = (usePathname() ?? '').startsWith('/checkout');
 
   useEffect(() => {
     const onReopen = () => setReopened(true);
@@ -51,13 +53,18 @@ export default function ConsentBanner({ config }: { config: PublicTagConfig }) {
   if (!reopened && !shouldShowBanner(config.consentMode, choice)) return null;
 
   const implied = config.consentMode === 'IMPLIED';
+  // At checkout the banner sat on top of the Pay button. Where consent is
+  // REQUIRED nothing is loaded until it is given, so the question can wait for
+  // the next page; where it is IMPLIED the notice still shows, lifted above the
+  // mobile pay bar instead of covering it.
+  if (onCheckout && !reopened && config.consentMode === 'REQUIRED') return null;
 
   return (
     <div
       role="dialog"
       aria-live="polite"
       aria-label="Cookie preferences"
-      className="fixed inset-x-0 bottom-0 z-50 border-t border-line bg-paper/95 backdrop-blur-sm"
+      className={`fixed inset-x-0 z-50 border-t border-line bg-paper/95 backdrop-blur-sm ${onCheckout ? 'bottom-[72px] lg:bottom-0' : 'bottom-0'}`}
     >
       <div className="shell py-3 sm:py-4 flex flex-col sm:flex-row sm:items-center gap-2.5 sm:gap-6">
         <p className="text-xs sm:text-sm text-ink-soft leading-snug sm:leading-relaxed flex-1">
