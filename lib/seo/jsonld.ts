@@ -349,3 +349,19 @@ export function siteGraphLd(input: LocalBusinessInput & { localBusinessEnabled: 
     '@graph': [organizationLd(input), webSiteLd(input), ...(local ? [local] : [])],
   };
 }
+
+// ── FAQ ──────────────────────────────────────────────────────────────────────
+
+/** FAQPage for a listing's questions. Null when there are none. */
+export function faqLd(faqs: { question: string; answer: string }[]): JsonLd | null {
+  if (faqs.length === 0) return null;
+  return {
+    '@context': 'https://schema.org',
+    '@type': 'FAQPage',
+    mainEntity: faqs.map((f) => ({
+      '@type': 'Question',
+      name: f.question,
+      acceptedAnswer: { '@type': 'Answer', text: f.answer },
+    })),
+  };
+}

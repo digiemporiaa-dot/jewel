@@ -29,6 +29,8 @@ const schema = z.object({
   name: z.string().min(1, 'Name is required').max(80),
   slug: z.string().max(80).optional(),
   description: z.string().max(2000).nullable().optional(),
+  seoContent: z.string().max(8000).nullable().optional(),
+  faqs: z.string().max(8000).nullable().optional(),
   // Not `.url()`: a path in `public/` is a legitimate image address, and the
   // shared check is the one that refuses `javascript:` and `data:`.
   imageUrl: z
@@ -50,6 +52,8 @@ function readForm(fd: FormData) {
     name: fd.get('name'),
     slug: nullable(fd.get('slug')) ?? undefined,
     description: nullable(fd.get('description')),
+    seoContent: nullable(fd.get('seoContent')),
+    faqs: nullable(fd.get('faqs')),
     imageUrl: nullable(fd.get('imageUrl')),
     order: fd.get('order') ?? 0,
     isActive: fd.get('isActive') === 'true' || fd.get('isActive') === 'on',
@@ -74,6 +78,8 @@ export async function createCollectionAction(fd: FormData): Promise<ActionResult
       name: d.name,
       slug,
       description: d.description ?? null,
+      seoContent: d.seoContent ?? null,
+      faqs: d.faqs ?? null,
       imageUrl: d.imageUrl ?? null,
       order: d.order,
       isActive: d.isActive,
@@ -115,6 +121,8 @@ export async function updateCollectionAction(id: string, fd: FormData): Promise<
       name: d.name,
       slug,
       description: d.description ?? null,
+      seoContent: d.seoContent ?? null,
+      faqs: d.faqs ?? null,
       imageUrl: d.imageUrl ?? null,
       order: d.order,
       isActive: d.isActive,

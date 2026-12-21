@@ -34,6 +34,11 @@ describe('listing SEO fallbacks', () => {
   it('replaces "Rings Jewellery" with a search-shaped title', () => {
     expect(listingTitle({ name: 'Rings', description: null, total: 2, kind: 'category' })).toBe('Buy Rings Online');
     expect(listingTitle({ name: 'Bridal Trousseau', description: null, total: 5, kind: 'collection' })).toBe('Bridal Trousseau Collection');
+    expect(listingTitle({ name: 'Wedding', description: null, total: 1, kind: 'category' })).toBe('Buy Wedding Jewellery Online');
+    expect(listingTitle({ name: 'Gold Jewellery', description: null, total: 1, kind: 'category' })).toBe('Buy Gold Jewellery Online');
+    expect(listingTitle({ name: 'Mangalsutra', description: null, total: 1, kind: 'category' })).toBe('Buy Mangalsutra Online');
+    expect(listingTitle({ name: 'New Arrivals', description: null, total: 9, kind: 'category' })).toBe('New Arrivals – Latest Jewellery Designs');
+    expect(listingDescription({ name: 'Wedding', description: null, total: 3, kind: 'category' }, store)).toMatch(/^Shop wedding jewellery at /);
   });
   it('gives every category its own description', () => {
     const a = listingDescription({ name: 'Rings', description: null, total: 4, kind: 'category' }, store);

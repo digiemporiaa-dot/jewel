@@ -671,6 +671,11 @@ model Category {
   parent      Category?  @relation("CategoryTree", fields: [parentId], references: [id])
   children    Category[] @relation("CategoryTree")
 
+  /// Shown under the product grid: what this category is, plain paragraphs.
+  seoContent  String?
+  /// "Q: … / A: …" lines, shown as FAQs with FAQPage data (lib/seo/faq.ts).
+  faqs        String?
+
   seoTitle       String?
   seoDescription String?
   /// Social preview image. Falls back to the entity's own image, then the
@@ -701,6 +706,11 @@ model Collection {
   imageUrl    String?
   order       Int     @default(0)
   isActive    Boolean @default(true)
+
+  /// Shown under the product grid: what this category is, plain paragraphs.
+  seoContent  String?
+  /// "Q: … / A: …" lines, shown as FAQs with FAQPage data (lib/seo/faq.ts).
+  faqs        String?
 
   seoTitle       String?
   seoDescription String?

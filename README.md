@@ -58,4 +58,5 @@ npm run dev               # http://localhost:3000  ·  admin at /admin
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Docker / Coolify
 - [`docs/COOLIFY.md`](docs/COOLIFY.md) — Coolify installation, step by step
 - [`docs/MERCHANT-CENTER.md`](docs/MERCHANT-CENTER.md) — Google Merchant Center setup and readiness
+- [`docs/SEO.md`](docs/SEO.md) — how titles, descriptions and structured data are built; SQL to run after install
 - [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — phased changelog
