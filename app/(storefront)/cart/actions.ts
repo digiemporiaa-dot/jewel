@@ -45,3 +45,25 @@ export async function removeCartItemAction(itemId: string): Promise<CartActionRe
   revalidatePath('/cart');
   return { ok: true };
 }
+
+/** What the add-to-bag drawer shows: the bag's pieces and the items total. */
+export type CartPreview = {
+  lines: { itemId: string; variantId: string | null; name: string; slug: string; variantLabel: string | null; image: string | null; quantity: number; lineTotal: string }[];
+  itemCount: number;
+  itemsTotal: string;
+  freeShippingEligible: boolean;
+};
+
+export async function getCartPreviewAction(): Promise<CartPreview> {
+  const { getCart } = await import('@/lib/cart');
+  const cart = await getCart(await getSessionToken());
+  return {
+    lines: cart.lines.map((l) => ({
+      itemId: l.itemId, variantId: l.variantId, name: l.name, slug: l.slug,
+      variantLabel: l.variantLabel, image: l.image, quantity: l.quantity, lineTotal: l.lineTotal,
+    })),
+    itemCount: cart.itemCount,
+    itemsTotal: cart.itemsTotal,
+    freeShippingEligible: cart.freeShippingEligible,
+  };
+}

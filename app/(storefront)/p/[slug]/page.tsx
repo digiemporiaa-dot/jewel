@@ -17,6 +17,8 @@ import { buildMetadata } from '@/lib/seo/metadata';
 import { productLd, breadcrumbLd, serialiseJsonLd } from '@/lib/seo/jsonld';
 import VideoEmbed from '@/components/storefront/VideoEmbed';
 import TrustSignals from '@/components/storefront/TrustSignals';
+// "Silver 925 Silver" → "925 Silver"; "Gold 22K" stays as it is.
+import { tickerLabel } from '@/lib/rates/ticker';
 import { fromStored } from '@/lib/video/parse';
 import { sizeGuideFor } from '@/lib/products/size-guide';
 import { siteUrl } from '@/lib/seo/settings';
@@ -126,9 +128,12 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         <span className="text-ink">{detail.name}</span>
       </nav>
 
+      {/* `min-w-0` on both columns: a grid item defaults to `min-width: auto`,
+          so the gallery's swipe strip set the column's minimum width and the
+          page came out 364px wide on a 320px phone, scrolling sideways. */}
       <div className="grid lg:grid-cols-2 gap-8 lg:gap-12">
         {/* Gallery */}
-        <div>
+        <div className="min-w-0">
           <Gallery images={detail.images.filter((i) => i.type === 'IMAGE')} name={detail.name} />
           {/* Re-parsed rather than trusted from the row: a value edited straight
               into the database faces the same validation an operator's does. */}
@@ -142,8 +147,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
         </div>
 
         {/* Buy box */}
-        <div>
-          <p className="eyebrow">{detail.categoryName}{detail.metalName ? ` · ${detail.metalName} ${detail.purityName ?? ''}` : ''}</p>
+        <div className="min-w-0">
+          <p className="eyebrow">
+            {detail.categoryName}
+            {detail.metalName ? ` · ${tickerLabel({ metalName: detail.metalName, purityName: detail.purityName ?? '' })}` : ''}
+          </p>
           <h1 className="mt-2 text-2xl sm:text-3xl">{detail.name}</h1>
           <div className="mt-1 flex items-center gap-3 text-sm text-ink-soft">
             <span>SKU: {detail.sku}</span>

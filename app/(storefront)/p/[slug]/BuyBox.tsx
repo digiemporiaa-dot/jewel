@@ -14,6 +14,7 @@ import PriceLabel from '@/components/storefront/PriceLabel';
 import PriceBreakup from './PriceBreakup';
 import PincodeCheck from './PincodeCheck';
 import { addToCartAction } from '@/app/(storefront)/cart/actions';
+import { openCartDrawer } from '@/lib/cart-drawer';
 import type { DetailVariant } from '@/lib/product-detail';
 import { trackEcommerce } from '@/lib/marketing/events';
 import EmiNote from '@/components/storefront/EmiNote';
@@ -109,7 +110,13 @@ export default function BuyBox({
           });
         }
         if (redirect) router.push('/checkout');
-        else { setMsg('Added to your bag'); router.refresh(); }
+        else {
+          // The drawer confirms the add with the piece and the bag total; the
+          // refresh updates the header's bag count behind it.
+          setMsg(null);
+          openCartDrawer({ addedVariantId: variant.id });
+          router.refresh();
+        }
       } else setMsg(res.error ?? 'Could not add to bag');
     });
   }
@@ -190,20 +197,23 @@ export default function BuyBox({
 
       {/* Actions */}
       <div className="grid grid-cols-2 gap-3">
-        <button onClick={() => add(false)} disabled={!canBuy || pending} className="btn-outline">
+        <button onClick={() => add(false)} disabled={!canBuy || pending} data-bag-trigger className="btn-outline">
           {pending ? '…' : 'Add to Bag'}
         </button>
         <button onClick={() => add(true)} disabled={!canBuy || pending} className="btn-primary">
           Buy Now
         </button>
       </div>
+      {/* `min-w-0` and tighter padding: with the buttons' default 1.75rem sides
+          and letter-spacing, "Add to Wishlist" + "Enquire" were 28px wider than
+          a 320px phone and pushed the whole page sideways. */}
       <div className="flex items-center gap-3">
-        <WishlistButton productId={product.id} initialSaved={product.savedInitial} variant="full" className="flex-1" />
+        <WishlistButton productId={product.id} initialSaved={product.savedInitial} variant="full" className="min-w-0 flex-1 px-3" />
         {whatsappLink && (
           <WhatsAppLink
             href={whatsappLink}
             productId={product.id}
-            className="btn-outline flex-1 justify-center"
+            className="btn-outline min-w-0 flex-1 justify-center px-3"
           >
             <WhatsAppIcon width={18} height={18} /> Enquire
           </WhatsAppLink>
