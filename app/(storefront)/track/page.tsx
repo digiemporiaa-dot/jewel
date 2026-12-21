@@ -11,6 +11,8 @@ export function generateMetadata(): Promise<Metadata> {
     path: '/track',
     fallbackTitle: 'Track Order',
     fallbackDescription: 'Track your order.',
+    // A form with no content of its own: useful to customers, empty to search.
+    noIndex: true,
   });
 }
 
