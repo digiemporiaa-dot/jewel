@@ -2,6 +2,8 @@ import Link from 'next/link';
 import type { Listing } from '@/lib/storefront';
 import ProductGrid from '@/components/storefront/ProductGrid';
 import FilterSort from '@/components/storefront/FilterSort';
+import Breadcrumbs from '@/components/storefront/Breadcrumbs';
+import type { Crumb } from '@/lib/seo/jsonld';
 
 // The same keys FilterSort counts as active filters.
 const FILTER_KEYS = ['metal', 'purity', 'avail', 'occasion', 'priceMin', 'priceMax'];
@@ -14,17 +16,20 @@ export default function ListingView({
   savedIds,
   basePath,
   searchParams,
+  crumbs,
 }: {
   listing: Listing;
   facets: Facets;
   savedIds?: Set<string>;
   basePath: string;
   searchParams: Record<string, string | undefined>;
+  /** Trail after "Home", ending with this page. Defaults to just this page. */
+  crumbs?: Crumb[];
 }) {
   return (
     <div className="shell py-8 sm:py-12">
       <header className="mb-2">
-        <p className="eyebrow">Maya Jewellers</p>
+        <Breadcrumbs crumbs={crumbs ?? [{ name: listing.title, path: basePath }]} />
         <h1 className="mt-2 text-3xl sm:text-4xl">{listing.title}</h1>
         {listing.description && <p className="mt-2 max-w-xl text-ink-soft">{listing.description}</p>}
       </header>

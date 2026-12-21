@@ -7,7 +7,23 @@ import { getWishlistCount } from '@/lib/wishlist';
 import BrandMark from '@/components/layout/BrandMark';
 import RateTicker from '@/components/layout/RateTicker';
 import MobileMenu from '@/components/layout/MobileMenu';
-import { SearchIcon, HeartIcon, BagIcon, UserIcon } from '@/components/icons';
+import { SearchIcon, HeartIcon, BagIcon, UserIcon, ChevronDownIcon } from '@/components/icons';
+import { cn } from '@/lib/utils/cn';
+
+/** Top-level items that fit on one row at the `lg` (1024px) and `xl` (1280px) breakpoints. */
+const NAV_FIT_LG = 8;
+const NAV_FIT_XL = 10;
+
+/** Hide an item from the row once it no longer fits; it is listed under "More" instead. */
+function overflowClass(index: number, total: number): string | undefined {
+  if (total <= NAV_FIT_LG || index < NAV_FIT_LG) return undefined;
+  if (index < NAV_FIT_XL) return 'lg:hidden xl:block';
+  return total > NAV_FIT_XL ? 'lg:hidden 2xl:block' : undefined;
+}
+
+const DROPDOWN =
+  'absolute left-1/2 -translate-x-1/2 top-full z-50 min-w-[190px] border border-line bg-paper py-1.5 shadow-sm opacity-0 invisible transition-opacity group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible';
+const DROPDOWN_LINK = 'block px-4 py-2 text-[0.8rem] text-ink-soft hover:text-brass whitespace-nowrap';
 
 // `place` positions the badge: the mobile icons sit in 44px tap boxes, so the
 // badge is pulled in to stay on the icon's corner rather than the box's.
@@ -113,18 +129,18 @@ export default async function Header() {
       </div>
 
       {/* Desktop nav */}
-      <nav className="hidden lg:block hairline">
+      <nav className="hidden lg:block hairline" aria-label="Main">
         <div className="shell">
-          {/* Wraps rather than clipping.
-              `justify-center` on a non-wrapping row centres content that is too
-              wide, so the overflow is cut off at *both* ends — "New Arrivals"
-              rendered as "vals" and "Collections" as "Collecti", with no way to
-              scroll to either. It was already 16px over at 1280px with thirteen
-              categories, and Montserrat's wider letterforms doubled that. A shop
-              that adds a category should get a second row, not a truncated nav. */}
+          {/* One row, with the rest under "More".
+              Thirteen categories took two rows at 1024–1280px, the widths most
+              laptops show, leaving "Gifting" and "Collections" stranded on a
+              second line. The cut-offs below were measured with the shop's
+              current labels in Montserrat: 8 items fit at 1024px, 10 at 1280px,
+              all 13 from 1536px. `flex-wrap` stays as the safety net, so a
+              longer label added later wraps instead of being cut off. */}
           <ul className="flex flex-wrap items-center justify-center gap-x-6 gap-y-1 min-h-12 py-2">
-            {nav.map((item) => (
-              <li key={item.href} className="relative group">
+            {nav.map((item, i) => (
+              <li key={item.href} className={cn('relative group', overflowClass(i, nav.length))}>
                 <Link
                   href={item.href}
                   className="block py-3 text-[0.78rem] tracking-[0.14em] uppercase text-ink-soft hover:text-ink transition-colors"
@@ -135,13 +151,10 @@ export default async function Header() {
                   // One level of dropdown, opened by hover or keyboard focus —
                   // `focus-within` keeps it reachable without a mouse, and no
                   // client component is needed for it.
-                  <ul className="absolute left-1/2 -translate-x-1/2 top-full z-50 min-w-[190px] border border-line bg-paper py-1.5 shadow-sm opacity-0 invisible transition-opacity group-hover:opacity-100 group-hover:visible group-focus-within:opacity-100 group-focus-within:visible">
+                  <ul className={DROPDOWN}>
                     {item.children.map((child) => (
                       <li key={child.href}>
-                        <Link
-                          href={child.href}
-                          className="block px-4 py-2 text-[0.8rem] text-ink-soft hover:text-brass whitespace-nowrap"
-                        >
+                        <Link href={child.href} className={DROPDOWN_LINK}>
                           {child.label}
                         </Link>
                       </li>
@@ -150,6 +163,28 @@ export default async function Header() {
                 )}
               </li>
             ))}
+            {nav.length > NAV_FIT_LG && (
+              <li className={cn('relative group', nav.length > NAV_FIT_XL ? '2xl:hidden' : 'xl:hidden')}>
+                <button
+                  type="button"
+                  className="flex items-center gap-1 py-3 text-[0.78rem] tracking-[0.14em] uppercase text-ink-soft hover:text-ink transition-colors"
+                >
+                  More <ChevronDownIcon width={14} height={14} aria-hidden="true" />
+                </button>
+                <ul className={cn(DROPDOWN, 'left-auto right-0 translate-x-0')}>
+                  {nav.slice(NAV_FIT_LG).map((item, j) => (
+                    <li key={item.href} className={NAV_FIT_LG + j < NAV_FIT_XL ? 'xl:hidden' : undefined}>
+                      <Link href={item.href} className={DROPDOWN_LINK}>{item.label}</Link>
+                      {item.children?.map((child) => (
+                        <Link key={child.href} href={child.href} className={cn(DROPDOWN_LINK, 'pl-7')}>
+                          {child.label}
+                        </Link>
+                      ))}
+                    </li>
+                  ))}
+                </ul>
+              </li>
+            )}
           </ul>
         </div>
       </nav>

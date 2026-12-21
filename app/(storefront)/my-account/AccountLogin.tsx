@@ -1,6 +1,6 @@
 'use client';
 
-import { useState, useTransition } from 'react';
+import { useRef, useState, useTransition } from 'react';
 import { useRouter } from 'next/navigation';
 import Link from 'next/link';
 import { sendSignupOtp, verifySignupOtp } from '@/app/(storefront)/signup/actions';
@@ -41,11 +41,24 @@ export default function AccountLogin() {
   const [otp, setOtp] = useState('');
   const [devCode, setDevCode] = useState<string | null>(null);
   const [error, setError] = useState<string | null>(null);
+  /** A problem with what was typed, shown under the field it is about. */
+  const [fieldError, setFieldError] = useState<string | null>(null);
+  const emailRef = useRef<HTMLInputElement>(null);
+  const otpRef = useRef<HTMLInputElement>(null);
 
   const validEmail = /.+@.+\..+/.test(email.trim());
 
+  // The buttons stay pressable and say what is missing when pressed. Greying
+  // them out until the input was valid left people looking at a dead button
+  // with no idea why it would not respond.
   function send(which: Intent) {
     setError(null);
+    if (!validEmail) {
+      setFieldError(email.trim() ? 'That email address looks incomplete. Check it and try again.' : 'Enter your email address first.');
+      emailRef.current?.focus();
+      return;
+    }
+    setFieldError(null);
     setIntent(which);
     start(async () => {
       const res = await sendSignupOtp(email);
@@ -57,6 +70,12 @@ export default function AccountLogin() {
 
   function verify() {
     setError(null);
+    if (otp.length !== 6) {
+      setFieldError('Enter the six-digit code from the email.');
+      otpRef.current?.focus();
+      return;
+    }
+    setFieldError(null);
     start(async () => {
       const res = await verifySignupOtp(email, otp);
       if (!res.ok) { setError(res.error ?? 'Incorrect code'); return; }
@@ -91,15 +110,20 @@ export default function AccountLogin() {
           <label className="block text-sm">
             <span className="mb-1 block text-xs text-ink-soft">Email address</span>
             <input
+              ref={emailRef}
               type="email"
               autoComplete="email"
               inputMode="email"
               value={email}
-              onChange={(e) => { setEmail(e.target.value); setError(null); }}
+              onChange={(e) => { setEmail(e.target.value); setError(null); setFieldError(null); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') send('signin'); }}
               placeholder="you@example.com"
-              className="w-full min-h-[48px] border border-line px-3 py-2.5 outline-none focus:border-brass"
+              aria-invalid={fieldError ? true : undefined}
+              aria-describedby={fieldError ? 'login-field-error' : undefined}
+              className="w-full min-h-[48px] border border-line px-3 py-2.5 outline-none focus:border-brass aria-[invalid=true]:border-red-700"
             />
           </label>
+          {fieldError && <p id="login-field-error" role="alert" className="text-sm text-red-700">{fieldError}</p>}
 
           {/*
             Two buttons of the same size, one filled and one outlined. Equal
@@ -125,14 +149,14 @@ export default function AccountLogin() {
           <div className="grid gap-2.5 sm:grid-cols-2">
             <button
               onClick={() => send('signin')}
-              disabled={pending || !validEmail}
+              disabled={pending}
               className="btn-primary w-full h-12 justify-center disabled:opacity-50"
             >
               {pending && intent === 'signin' ? 'Sending…' : 'Send login code'}
             </button>
             <button
               onClick={() => send('signup')}
-              disabled={pending || !validEmail}
+              disabled={pending}
               className="btn-outline w-full h-12 justify-center border-velvet disabled:opacity-50"
             >
               {pending && intent === 'signup' ? 'Sending…' : 'Create account'}
@@ -154,19 +178,24 @@ export default function AccountLogin() {
           <label className="block text-sm">
             <span className="mb-1 block text-xs text-ink-soft">Enter the code</span>
             <input
+              ref={otpRef}
               inputMode="numeric"
               autoComplete="one-time-code"
               value={otp}
-              onChange={(e) => setOtp(e.target.value.replace(/\D/g, '').slice(0, 6))}
-              className="w-full min-h-[48px] border border-line px-3 py-2.5 tracking-[0.3em] outline-none focus:border-brass"
+              onChange={(e) => { setOtp(e.target.value.replace(/\D/g, '').slice(0, 6)); setFieldError(null); }}
+              onKeyDown={(e) => { if (e.key === 'Enter') verify(); }}
+              aria-invalid={fieldError ? true : undefined}
+              aria-describedby={fieldError ? 'login-field-error' : undefined}
+              className="w-full min-h-[48px] border border-line px-3 py-2.5 tracking-[0.3em] outline-none focus:border-brass aria-[invalid=true]:border-red-700"
             />
           </label>
+          {fieldError && <p id="login-field-error" role="alert" className="text-sm text-red-700">{fieldError}</p>}
           {devCode && <p className="text-xs text-ink-soft">Dev code: <strong>{devCode}</strong></p>}
-          <button onClick={verify} disabled={pending || otp.length !== 6} className="btn-primary w-full h-12 justify-center disabled:opacity-50">
+          <button onClick={verify} disabled={pending} className="btn-primary w-full h-12 justify-center disabled:opacity-50">
             {pending ? 'Checking…' : 'Verify and continue'}
           </button>
           <div className="flex justify-between text-xs text-ink-soft">
-            <button onClick={() => { setStep('email'); setOtp(''); }} disabled={pending} className="underline underline-offset-4 hover:text-brass">
+            <button onClick={() => { setStep('email'); setOtp(''); setFieldError(null); }} disabled={pending} className="underline underline-offset-4 hover:text-brass">
               Change address
             </button>
             <button onClick={() => send(intent)} disabled={pending} className="underline underline-offset-4 hover:text-brass">
