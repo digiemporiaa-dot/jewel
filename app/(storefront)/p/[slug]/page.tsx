@@ -19,6 +19,9 @@ import VideoEmbed from '@/components/storefront/VideoEmbed';
 import TrustSignals from '@/components/storefront/TrustSignals';
 // "Silver 925 Silver" → "925 Silver"; "Gold 22K" stays as it is.
 import { tickerLabel } from '@/lib/rates/ticker';
+import { productTitle, productDescription } from '@/lib/seo/templates';
+import { getStoreFacts } from '@/lib/seo/store-facts';
+import { parseCertifications } from '@/lib/products/certification';
 import { fromStored } from '@/lib/video/parse';
 import { sizeGuideFor } from '@/lib/products/size-guide';
 import { siteUrl } from '@/lib/seo/settings';
@@ -43,12 +46,17 @@ export async function generateMetadata({ params }: { params: Promise<{ slug: str
   // The canonical is always the bare product path. Variant choice lives in
   // component state rather than the URL, so one product is one canonical and
   // its ranking is never split across `?variant=` permutations.
+  const facts = {
+    name: p.name, categoryName: p.categoryName, metalName: p.metalName, metalType: p.metalType,
+    purityName: p.purityName, shortDescription: p.shortDescription ?? p.description,
+    hallmarked: parseCertifications([p.certification]).some((c) => c.issuer === 'BIS'),
+  };
   return buildMetadata({
     path: `/p/${slug}`,
-    fallbackTitle: p.name,
+    fallbackTitle: productTitle(facts),
     seoTitle: p.seoTitle,
     seoDescription: p.seoDescription,
-    fallbackDescription: p.shortDescription ?? `${p.name} — ${p.categoryName}.`,
+    fallbackDescription: productDescription(facts, await getStoreFacts()),
     ogImageUrl: p.ogImageUrl,
     fallbackImage: p.images[0]?.url ?? null,
     canonicalUrl: p.canonicalUrl,

@@ -126,8 +126,8 @@ async function seedCategories() {
         name: name!,
         slug: slug!,
         order: i,
-        seoTitle: `${name} Jewellery`,
-        seoDescription: `Shop ${name} jewellery at Maya Jewellers.`,
+        // No seoTitle/seoDescription: left empty, the page writes its own from
+        // the category (lib/seo/templates.ts). "Rings Jewellery" was worse.
       },
     });
     map.set(slug!, c.id);
@@ -558,8 +558,6 @@ async function seedProducts(
         occasion: p.occasion ?? [],
         tags: p.tags ?? [],
         publishedAt: new Date(),
-        seoTitle: p.name,
-        seoDescription: p.shortDescription,
         images: {
           create: [
             { url: `/products/${p.slug}-1.jpg`, alt: p.name, order: 0, isPrimary: true },

@@ -5,6 +5,8 @@ import { getSessionToken } from '@/lib/session';
 import { getWishlistProductIds } from '@/lib/wishlist';
 import ListingView from '@/components/storefront/ListingView';
 import { buildMetadata } from '@/lib/seo/metadata';
+import { listingTitle, listingDescription } from '@/lib/seo/templates';
+import { getStoreFacts } from '@/lib/seo/store-facts';
 
 export const dynamic = 'force-dynamic';
 
@@ -17,12 +19,15 @@ export async function generateMetadata({ params }: { params: Promise<Params> }):
   if (!listing) return { title: 'Not found', robots: { index: false, follow: false } };
   return buildMetadata({
     path: `/collection/${slug}`,
-    fallbackTitle: listing.title,
+    fallbackTitle: listingTitle({ name: listing.title, description: listing.description, total: listing.total, kind: 'collection' }),
     seoTitle: listing.seo.seoTitle,
     seoDescription: listing.seo.seoDescription,
-    fallbackDescription: listing.description,
+    fallbackDescription: listingDescription(
+      { name: listing.title, description: listing.description, total: listing.total, kind: 'collection' },
+      await getStoreFacts()
+    ),
     ogImageUrl: listing.seo.ogImageUrl,
-    fallbackImage: listing.seo.image,
+    fallbackImage: listing.seo.image ?? listing.items[0]?.image ?? null,
     canonicalUrl: listing.seo.canonicalUrl,
     noIndex: listing.seo.noIndex,
   });
