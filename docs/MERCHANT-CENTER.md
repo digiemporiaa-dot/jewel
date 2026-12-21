@@ -17,7 +17,7 @@ for "misrepresentation", and a suspension is slow to lift. Do section 1 first.
 | 2 | **Real photos.** The demo images are drawn illustrations; Google disapproves items whose image is not a photo of the product. Plain or white background, no text or watermark, at least 800×800 px. | Admin → Products → images |
 | 3 | **Contact page matches the footer**: same address, phone, email and hours. The demo page still shows a Karol Bagh address and a placeholder number — see `docs/sql/contact-page.sql`. | Admin → CMS → Contact |
 | 4 | **Privacy and Terms are your own.** Both demo pages begin "Sample text for the demo store", which fails review on sight. | Admin → CMS |
-| 5 | **Shipping & Returns page states your real terms**, and they match Admin → Settings: free-shipping threshold, flat fee, dispatch and delivery days, return window, who pays return shipping, whether made-to-order pieces can be returned. | Admin → CMS, Admin → Settings |
+| 5 | **Shipping & Returns page states your real terms** (`docs/sql/shipping-returns.sql` applies free shipping, 2-day dispatch and 7-day returns to both the page and Admin → Settings), and they match Admin → Settings: free-shipping threshold, flat fee, dispatch and delivery days, return window, who pays return shipping, whether made-to-order pieces can be returned. | Admin → CMS, Admin → Settings |
 | 6 | **About page claims are true** ("Since 1974", "Three generations"…). Remove anything that is not. | Admin → CMS → About |
 | 7 | **Checkout takes a real payment** (Razorpay live keys) and the order confirmation email arrives. | Razorpay, SMTP |
 | 8 | **GSTIN, BIS registration, address** are in Admin → Settings (they print on the footer and invoice). | Admin → Settings |
