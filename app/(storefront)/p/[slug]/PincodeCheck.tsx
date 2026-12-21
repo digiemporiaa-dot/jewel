@@ -26,7 +26,7 @@ export default function PincodeCheck() {
           value={pincode}
           onChange={(e) => { setPincode(e.target.value.replace(/\D/g, '')); setResult(null); }}
           placeholder="Enter pincode"
-          className="flex-1 border border-line px-3 py-2 text-sm outline-none focus:border-brass"
+          className="min-w-0 flex-1 border border-line px-3 py-2 text-sm outline-none focus:border-brass"
         />
         <button onClick={check} disabled={pending || pincode.length !== 6} className="btn-outline text-xs px-4">
           {pending ? '…' : 'Check'}
