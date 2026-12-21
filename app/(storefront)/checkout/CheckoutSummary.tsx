@@ -33,7 +33,7 @@ export type CouponFeedback =
 export default function CheckoutSummary({
   lines, totals, itemsTotal, method, pending, canPlace, verified,
   couponInput, couponPending, couponFeedback,
-  onCouponInput, onApplyCoupon, onSubmit,
+  onCouponInput, onApplyCoupon, onSubmit, trust = [], rateLockMinutes = 15,
 }: {
   lines: SummaryLine[];
   totals: PayableTotals;
@@ -48,6 +48,10 @@ export default function CheckoutSummary({
   onCouponInput: (value: string) => void;
   onApplyCoupon: () => void;
   onSubmit: () => void;
+  /** Reassurance lines the store can stand behind, shown under the button. */
+  trust?: string[];
+  /** Minutes the rate is held once the order is placed. */
+  rateLockMinutes?: number;
 }) {
   // One derivation, one figure. Paise included so it matches the Total row
   // exactly — see OrderSummary's money(). Cash on delivery still shows the
@@ -105,10 +109,26 @@ export default function CheckoutSummary({
         >
           {label}
         </button>
-        {!verified && <p className="mt-2 text-center text-xs text-ink-soft">Verify your phone to continue.</p>}
+        {!verified && <p className="mt-2 text-center text-xs text-ink-soft">Verify your email with the code to continue.</p>}
+        {/* No countdown: the rate is locked when the order is placed, not when
+            this page opens, so a timer here would be counting down nothing. */}
         <p className="mt-3 text-center text-xs text-ink-soft">
-          Prices locked at today&rsquo;s rate · Secure checkout
+          Today&rsquo;s rate is held for {rateLockMinutes} minutes once you place the order.
         </p>
+        {trust.length > 0 && (
+          <ul className="mt-4 space-y-1.5 border-t border-line pt-4 text-xs text-ink-soft">
+            {trust.map((t) => (
+              <li key={t} className="flex gap-2">
+                <span aria-hidden="true" className="text-brass">✓</span>
+                <span>{t}</span>
+              </li>
+            ))}
+            <li className="flex gap-2">
+              <span aria-hidden="true" className="text-brass">✓</span>
+              <span>Payments secured by Razorpay · UPI, cards, netbanking, EMI</span>
+            </li>
+          </ul>
+        )}
       </OrderSummary>
     </aside>
   );

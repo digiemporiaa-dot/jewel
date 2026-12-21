@@ -123,7 +123,10 @@ export default function BuyBox({
         ) : (
           <PriceLabel priceFrom={product.variants[0]?.breakup?.unitTotal ?? null} priceTo={null} size="lg" />
         )}
-        <p className="text-xs text-ink-soft mt-1">{product.gstInclusive ? 'Inclusive of GST' : 'Plus GST as shown'} · Priced on today’s live rate</p>
+        {/* The figure above is `unitTotal`, which is taxable value + GST whichever
+            way the product is set up (lib/pricing.ts). "Plus GST" told shoppers a
+            tax would be added to a price that already contained it. */}
+        <p className="text-xs text-ink-soft mt-1">Inclusive of GST · Priced on today’s live rate</p>
       </div>
 
       {/* Variant / size selector */}

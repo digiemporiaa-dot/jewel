@@ -3,12 +3,16 @@
 import { useState, useTransition, useEffect, useRef } from 'react';
 import { useRouter } from 'next/navigation';
 import { cn } from '@/lib/utils/cn';
-import { sendCheckoutOtp, verifyCheckoutOtp, placeOrder, confirmCheckoutPayment, previewCouponAction, type CouponPreview } from './actions';
+import { sendCheckoutOtp, verifyCheckoutOtp, placeOrder, confirmCheckoutPayment, previewCouponAction, lookupPincodeAction, type CouponPreview } from './actions';
+import { GST_STATE_CODES, resolveStateCode, stateName } from '@/lib/tax/gst';
+import { formatCurrency } from '@/lib/utils/format';
+import { ChevronDownIcon } from '@/components/icons';
 import { trackEcommerce, type EventItem } from '@/lib/marketing/events';
 import { resolvePayable, type SummaryTotals } from '@/lib/checkout/totals';
 import CheckoutSummary from './CheckoutSummary';
 import type { SummaryLine } from '@/components/storefront/OrderSummary';
 import Link from 'next/link';
+import Image from 'next/image';
 import { loadRazorpay, type RazorpayHandlerResponse } from '@/lib/payments/browser';
 
 /** The fields checkout needs from a saved address. */
@@ -18,9 +22,21 @@ export type SavedAddressOption = {
   isDefault: boolean;
 };
 
+/** State names for the dropdown, alphabetical, from the GST list the tax split uses. */
+const STATES = Object.entries(GST_STATE_CODES)
+  .filter(([code]) => code !== '97')
+  .map(([, name]) => name)
+  .sort((a, b) => a.localeCompare(b));
+
+/** A saved or typed state, in the dropdown's spelling when it can be matched. */
+function canonicalState(value: string): string {
+  const code = resolveStateCode(value);
+  return code ? stateName(code) : value;
+}
+
 export default function CheckoutClient({
   summary, lines, customerEmail, verifiedEmail, panRequired, codAllowed, brandName, analyticsItems,
-  savedAddresses, customerName,
+  savedAddresses, customerName, trust = [], rateLockMinutes = 15,
 }: {
   summary: SummaryTotals; lines: SummaryLine[];
   /** The address on the record, verified or not. Pre-fills the field. */
@@ -32,6 +48,10 @@ export default function CheckoutClient({
   /** Addresses this customer has already saved, default first. */
   savedAddresses: SavedAddressOption[];
   customerName: string | null;
+  /** Reassurance lines shown beside the Pay button. */
+  trust?: string[];
+  /** How long the rate is held once the order is placed. */
+  rateLockMinutes?: number;
 }) {
   const router = useRouter();
   const [pending, start] = useTransition();
@@ -84,14 +104,40 @@ export default function CheckoutClient({
   const [addressId, setAddressId] = useState<string | null>(preset?.id ?? null);
   const [addr, setAddr] = useState({
     line1: preset?.line1 ?? '', line2: preset?.line2 ?? '',
-    city: preset?.city ?? '', state: preset?.state ?? '', pincode: preset?.pincode ?? '',
+    city: preset?.city ?? '', state: preset ? canonicalState(preset.state) : '', pincode: preset?.pincode ?? '',
   });
+
+  // Pincode → city and state. Fills only what is empty (or what this lookup
+  // filled last time), so a customer's own typing is never overwritten; and a
+  // slow or failed lookup simply leaves the form as it was.
+  const autoFilled = useRef<{ city: string; state: string } | null>(null);
+  // Keyed by the pincode it describes, so it disappears as soon as the pincode
+  // changes without an effect having to clear it.
+  const [pinHint, setPinHint] = useState<{ pin: string; text: string } | null>(null);
+  useEffect(() => {
+    if (!/^\d{6}$/.test(addr.pincode)) return;
+    let cancelled = false;
+    void lookupPincodeAction(addr.pincode).then((place) => {
+      if (cancelled || !place) return;
+      setAddr((cur) => {
+        if (cur.pincode !== addr.pincode) return cur;
+        const prev = autoFilled.current;
+        const city = !cur.city || (prev && cur.city === prev.city) ? place.city || cur.city : cur.city;
+        const state = !cur.state || (prev && cur.state === prev.state) ? place.state ?? cur.state : cur.state;
+        autoFilled.current = { city, state };
+        return { ...cur, city, state };
+      });
+      setPinHint({ pin: addr.pincode, text: [place.city, place.state].filter(Boolean).join(', ') });
+    });
+    return () => { cancelled = true; };
+  }, [addr.pincode]);
 
   function applySavedAddress(saved: SavedAddressOption) {
     setAddressId(saved.id);
     setName(saved.name);
     setPhone(saved.phone);
-    setAddr({ line1: saved.line1, line2: saved.line2 ?? '', city: saved.city, state: saved.state, pincode: saved.pincode });
+    autoFilled.current = null;
+    setAddr({ line1: saved.line1, line2: saved.line2 ?? '', city: saved.city, state: canonicalState(saved.state), pincode: saved.pincode });
   }
   const [pan, setPan] = useState('');
   const [method, setMethod] = useState<'RAZORPAY' | 'COD' | 'BANK_TRANSFER'>('RAZORPAY');
@@ -205,12 +251,61 @@ export default function CheckoutClient({
     /^\d{6}$/.test(addr.pincode) && (!panRequired || pan.length === 10)
   );
 
+  const payable = formatCurrency(totals.grandTotal, { withDecimals: true });
+  const itemCount = lines.reduce((n, l) => n + l.quantity, 0);
+  // Why the button is not ready yet, in one line, for the mobile pay bar.
+  const blocker = !verified
+    ? 'Verify your email with the code to continue.'
+    : !canPlace
+      ? 'Complete your address to continue.'
+      : null;
+
   return (
-    <div className="grid lg:grid-cols-[1.5fr_1fr] gap-8">
+    <div className="grid lg:grid-cols-[1.5fr_1fr] gap-8 pb-24 lg:pb-0">
       <div className="space-y-6">
+        {/* Mobile: what you are buying, before you are asked for anything.
+            On a phone the full summary sits below three sections of form, so a
+            customer filled in everything without seeing the piece or the total. */}
+        <details className="group border border-line bg-white lg:hidden">
+          <summary className="flex cursor-pointer list-none items-center gap-3 p-4 [&::-webkit-details-marker]:hidden">
+            <span className="flex -space-x-3">
+              {lines.slice(0, 3).map((l) => (
+                <span key={l.itemId} className="relative h-12 w-12 overflow-hidden border border-line bg-paper-2">
+                  {l.image && <Image src={l.image} alt="" fill sizes="48px" className="object-cover" />}
+                </span>
+              ))}
+            </span>
+            <span className="min-w-0 flex-1">
+              <span className="block truncate text-sm">{lines.length === 1 ? lines[0]!.name : `${itemCount} pieces`}</span>
+              <span className="flex items-center gap-1 text-xs text-ink-soft">
+                <span className="group-open:hidden">Show details</span>
+                <span className="hidden group-open:inline">Hide details</span>
+                <ChevronDownIcon width={12} height={12} aria-hidden="true" className="transition-transform group-open:rotate-180" />
+              </span>
+            </span>
+            <span className="font-heading text-lg">{payable}</span>
+          </summary>
+          <ul className="divide-y divide-line/60 border-t border-line px-4">
+            {lines.map((l) => (
+              <li key={l.itemId} className="flex justify-between gap-3 py-3 text-sm">
+                <span className="min-w-0">
+                  <span className="block truncate">{l.name}</span>
+                  <span className="text-xs text-ink-soft">
+                    {[l.variantLabel, `Qty ${l.quantity}`].filter(Boolean).join(' · ')}
+                  </span>
+                </span>
+                <span>{formatCurrency(l.lineTotal)}</span>
+              </li>
+            ))}
+          </ul>
+          <p className="border-t border-line px-4 py-3 text-xs text-ink-soft">
+            Full price breakup, GST and discount code are below the payment options.
+          </p>
+        </details>
+
         {/* Contact */}
         <Section step="1" title="Contact & verification">
-          <Input label="Full name" value={name} onChange={setName} />
+          <Input label="Full name" value={name} onChange={setName} autoComplete="name" />
           {/* The code goes here. Email is the identifier that gets verified;
               the number below is how the courier reaches you, and nothing
               sends a code to it. */}
@@ -220,6 +315,8 @@ export default function CheckoutClient({
               value={email}
               onChange={(v) => { setEmail(v); setVerified(false); setOtpSent(false); }}
               type="email"
+              autoComplete="email"
+              inputMode="email"
               // `readOnly`, not `disabled`. A disabled input is skipped by the
               // tab order, cannot be selected or copied, and reads to a screen
               // reader as unavailable — which is wrong for a value that is
@@ -246,11 +343,11 @@ export default function CheckoutClient({
             verified && <p className="text-xs text-velvet mt-1">✓ Email verified</p>
           )}
           <div className="mt-3">
-            <Input label="Mobile number (for delivery)" value={phone} onChange={setPhone} />
+            <Input label="Mobile number (for delivery)" value={phone} onChange={setPhone} type="tel" autoComplete="tel" inputMode="tel" />
           </div>
           {otpSent && !verified && (
             <div className="mt-3 flex gap-2 items-end">
-              <Input label="Enter OTP" value={otp} onChange={setOtp} className="flex-1" />
+              <Input label="Enter the code from your email" value={otp} onChange={(v) => setOtp(v.replace(/\D/g, '').slice(0, 6))} autoComplete="one-time-code" inputMode="numeric" className="flex-1" />
               <button onClick={verify} disabled={pending || otp.length !== 6} className="btn-primary text-xs h-[42px]">Verify</button>
             </div>
           )}
@@ -299,12 +396,35 @@ export default function CheckoutClient({
             </div>
           )}
           <div className="space-y-3">
-            <Input label="Address line 1" value={addr.line1} onChange={(v) => { setAddressId(null); setAddr({ ...addr, line1: v }); }} />
-            <Input label="Address line 2 (optional)" value={addr.line2} onChange={(v) => setAddr({ ...addr, line2: v })} />
-            <div className="grid sm:grid-cols-3 gap-3">
-              <Input label="City" value={addr.city} onChange={(v) => setAddr({ ...addr, city: v })} />
-              <Input label="State" value={addr.state} onChange={(v) => setAddr({ ...addr, state: v })} />
-              <Input label="Pincode" value={addr.pincode} onChange={(v) => setAddr({ ...addr, pincode: v.replace(/\D/g, '').slice(0, 6) })} />
+            {/* Pincode first: it fills the city and state below. */}
+            <div className="sm:max-w-[50%]">
+              <Input
+                label="Pincode"
+                value={addr.pincode}
+                onChange={(v) => { setAddressId(null); setAddr({ ...addr, pincode: v.replace(/\D/g, '').slice(0, 6) }); }}
+                autoComplete="postal-code"
+                inputMode="numeric"
+              />
+              {pinHint?.pin === addr.pincode && <p className="mt-1 text-xs text-ink-soft" aria-live="polite">{pinHint.text}</p>}
+            </div>
+            <Input label="House / flat, street" value={addr.line1} onChange={(v) => { setAddressId(null); setAddr({ ...addr, line1: v }); }} autoComplete="address-line1" />
+            <Input label="Area, landmark (optional)" value={addr.line2} onChange={(v) => setAddr({ ...addr, line2: v })} autoComplete="address-line2" />
+            <div className="grid grid-cols-2 gap-3">
+              <Input label="City" value={addr.city} onChange={(v) => setAddr({ ...addr, city: v })} autoComplete="address-level2" />
+              <label className="block text-sm">
+                <span className="block mb-1 text-xs text-ink-soft">State</span>
+                <select
+                  value={addr.state}
+                  onChange={(e) => setAddr({ ...addr, state: e.target.value })}
+                  autoComplete="address-level1"
+                  className="w-full border border-line bg-white px-3 py-2.5 outline-none focus:border-brass"
+                >
+                  <option value="">Select</option>
+                  {/* A saved address with a spelling we cannot match keeps it. */}
+                  {addr.state && !STATES.includes(addr.state) && <option value={addr.state}>{addr.state}</option>}
+                  {STATES.map((s) => <option key={s} value={s}>{s}</option>)}
+                </select>
+              </label>
             </div>
             {panRequired && (
               <Input label="PAN (required for this order value)" value={pan} onChange={(v) => setPan(v.toUpperCase().slice(0, 10))} />
@@ -344,7 +464,23 @@ export default function CheckoutClient({
         onCouponInput={(v) => { setCouponInput(v); setCoupon(null); }}
         onApplyCoupon={applyCoupon}
         onSubmit={submit}
+        trust={trust}
+        rateLockMinutes={rateLockMinutes}
       />
+
+      {/* Mobile pay bar: the total and the button stay in reach while the form
+          scrolls. The full summary's button below does the same thing. */}
+      <div className="fixed inset-x-0 bottom-0 z-40 border-t border-line bg-paper/95 px-4 pt-2.5 pb-[max(0.75rem,env(safe-area-inset-bottom))] backdrop-blur-sm lg:hidden">
+        {blocker && <p className="mb-1.5 text-center text-xs text-ink-soft">{blocker}</p>}
+        <button
+          onClick={submit}
+          disabled={!canPlace || pending}
+          data-testid="pay-button-mobile"
+          className="btn-primary w-full disabled:opacity-60"
+        >
+          {pending ? 'Processing…' : method === 'COD' ? `Place order · ${payable} on delivery` : `Pay ${payable}`}
+        </button>
+      </div>
     </div>
   );
 }
@@ -360,10 +496,13 @@ function Section({ step, title, children }: { step: string; title: string; child
   );
 }
 function Input({
-  label, value, onChange, type = 'text', disabled, readOnly, required, className,
+  label, value, onChange, type = 'text', disabled, readOnly, required, className, autoComplete, inputMode,
 }: {
   label: string; value: string; onChange: (v: string) => void;
   type?: string; disabled?: boolean; readOnly?: boolean; required?: boolean; className?: string;
+  /** Lets the phone's keyboard and autofill do the typing. */
+  autoComplete?: string;
+  inputMode?: React.HTMLAttributes<HTMLInputElement>['inputMode'];
 }) {
   return (
     <label className={cn('block text-sm', className)}>
@@ -374,6 +513,8 @@ function Input({
         disabled={disabled}
         readOnly={readOnly}
         required={required}
+        autoComplete={autoComplete}
+        inputMode={inputMode}
         onChange={(e) => onChange(e.target.value)}
         className={cn(
           'w-full border px-3 py-2.5 outline-none focus:border-brass disabled:bg-paper-2',
