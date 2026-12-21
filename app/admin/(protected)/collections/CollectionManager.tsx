@@ -12,6 +12,8 @@ export type CollectionRow = {
   name: string;
   slug: string;
   description: string | null;
+  seoContent: string | null;
+  faqs: string | null;
   imageUrl: string | null;
   order: number;
   isActive: boolean;
@@ -198,6 +200,18 @@ function CollectionRowItem({ collection }: { collection: CollectionRow }) {
           <Field label="Description">
             <textarea name="description" rows={2} defaultValue={collection.description ?? ''} maxLength={2000} className={inputCls} />
           </Field>
+          <div className="sm:col-span-2">
+            <Field label="About this collection (shown under the products)">
+              <textarea name="seoContent" rows={6} defaultValue={collection.seoContent ?? ''} maxLength={8000} className={inputCls}
+                placeholder="A few short paragraphs. Leave a blank line between paragraphs." />
+            </Field>
+          </div>
+          <div className="sm:col-span-2">
+            <Field label="FAQs">
+              <textarea name="faqs" rows={6} defaultValue={collection.faqs ?? ''} maxLength={8000} className={inputCls}
+                placeholder={'Q: Is the gold hallmarked?\nA: Yes, every gold piece carries the BIS hallmark.'} />
+            </Field>
+          </div>
           <div className="sm:col-span-2">
             <SeoPanel
               prefix="collections"

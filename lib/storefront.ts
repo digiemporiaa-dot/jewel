@@ -143,6 +143,9 @@ const NO_SEO: ListingSeo = {
 export type Listing = {
   title: string;
   description: string | null;
+  /** Longer copy and FAQs shown under the grid, on page one only. */
+  content: string | null;
+  faqs: string | null;
   seo: ListingSeo;
   items: ProductCardData[];
   total: number;
@@ -153,7 +156,7 @@ export type Listing = {
 async function runListing(
   baseWhere: Prisma.ProductWhereInput,
   params: ListingParams,
-  meta: { title: string; description?: string | null; seo?: ListingSeo }
+  meta: { title: string; description?: string | null; content?: string | null; faqs?: string | null; seo?: ListingSeo }
 ): Promise<Listing> {
   const page = Math.max(1, params.page ?? 1);
   const where: Prisma.ProductWhereInput = {
@@ -178,6 +181,8 @@ async function runListing(
   return {
     title: meta.title,
     description: meta.description ?? null,
+    content: meta.content ?? null,
+    faqs: meta.faqs ?? null,
     seo: meta.seo ?? NO_SEO,
     items: items.map(toCard),
     total,
@@ -189,7 +194,28 @@ async function runListing(
 export async function getCategoryListing(slug: string, params: ListingParams): Promise<Listing | null> {
   const virtual = VIRTUAL[slug];
   if (virtual) {
-    return runListing(virtual.where, params, { title: virtual.title });
+    // The products are chosen by metal (or flag), but the words come from the
+    // category of the same slug when the shop has one. These four pages used
+    // to ignore it entirely, so its description, SEO fields and FAQs edited in
+    // the admin never reached /c/gold, /c/silver, /c/diamond or /c/new-arrivals.
+    const row = await prisma.category.findUnique({ where: { slug } });
+    const own = row && row.isActive ? row : null;
+    return runListing(virtual.where, params, {
+      title: virtual.title,
+      description: own?.description ?? null,
+      content: own?.seoContent ?? null,
+      faqs: own?.faqs ?? null,
+      seo: own
+        ? {
+            seoTitle: own.seoTitle,
+            seoDescription: own.seoDescription,
+            ogImageUrl: own.ogImageUrl,
+            canonicalUrl: own.canonicalUrl,
+            noIndex: own.noIndex,
+            image: own.imageUrl,
+          }
+        : undefined,
+    });
   }
   const category = await prisma.category.findUnique({ where: { slug } });
   if (!category || !category.isActive) return null;
@@ -199,6 +225,8 @@ export async function getCategoryListing(slug: string, params: ListingParams): P
   return runListing({ categoryId: { in: categoryIds } }, params, {
     title: category.name,
     description: category.description,
+    content: category.seoContent,
+    faqs: category.faqs,
     seo: {
       seoTitle: category.seoTitle,
       seoDescription: category.seoDescription,
@@ -216,6 +244,8 @@ export async function getCollectionListing(slug: string, params: ListingParams):
   return runListing({ collections: { some: { collectionId: collection.id } } }, params, {
     title: collection.name,
     description: collection.description,
+    content: collection.seoContent,
+    faqs: collection.faqs,
     seo: {
       seoTitle: collection.seoTitle,
       seoDescription: collection.seoDescription,

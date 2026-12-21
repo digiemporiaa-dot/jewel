@@ -18,6 +18,8 @@ export default async function CollectionsPage() {
     name: c.name,
     slug: c.slug,
     description: c.description,
+    seoContent: c.seoContent,
+    faqs: c.faqs,
     imageUrl: c.imageUrl,
     order: c.order,
     isActive: c.isActive,

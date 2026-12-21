@@ -134,15 +134,27 @@ export type ListingFacts = {
   kind: 'category' | 'collection';
 };
 
+/**
+ * What a category's pieces are called in a sentence: "rings", "gold jewellery",
+ * and "wedding jewellery" rather than "wedding", which names an occasion, not
+ * a thing you can buy.
+ */
+function listingNoun(name: string): string {
+  const n = name.trim();
+  if (/jewell?ery|mangalsutra/i.test(n) || /s$/i.test(n)) return n;
+  return `${n} Jewellery`;
+}
+
 /** "Buy Rings Online" rather than "Rings Jewellery". */
 export function listingTitle(l: ListingFacts): string {
   const name = l.name.trim();
   if (l.kind === 'collection') return /collection/i.test(name) ? name : `${name} Collection`;
-  return /^buy\b/i.test(name) ? name : `Buy ${name} Online`;
+  if (/^new arrivals?$/i.test(name)) return 'New Arrivals – Latest Jewellery Designs';
+  return /^buy\b/i.test(name) ? name : `Buy ${listingNoun(name)} Online`;
 }
 
 export function listingDescription(l: ListingFacts, store: StoreFacts): string {
-  const lower = l.name.trim().toLowerCase();
+  const lower = (l.kind === 'category' && !/^new arrivals?$/i.test(l.name.trim()) ? listingNoun(l.name) : l.name.trim()).toLowerCase();
   // No "hallmarked" here: a category can mix hallmarked gold with gold-plated
   // pieces, and a claim that is false for some of the page is a bad snippet.
   const where = `${store.brandName}${store.city ? `, ${store.city}` : ''}`;
