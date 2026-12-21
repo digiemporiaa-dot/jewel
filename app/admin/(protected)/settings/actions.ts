@@ -36,6 +36,21 @@ const bisRegistration = z
   .refine((v) => v === '' || /^HM\/C-\d{6,12}$/.test(v), 'Enter the BIS registration as on the certificate, e.g. HM/C-9590145725')
   .optional();
 
+/**
+ * A checkbox as the browser posts it: "on" when ticked, absent when not.
+ *
+ * `z.boolean()` rejected "on", so ticking "EMI messaging" made the whole form
+ * fail validation and nothing saved.
+ */
+const checkbox = z.preprocess((v) => v === true || v === 'on' || v === 'true', z.boolean());
+
+/** A whole number of days, or blank for "not stated". */
+const days = z
+  .string()
+  .trim()
+  .refine((v) => v === '' || (/^\d{1,3}$/.test(v) && Number(v) <= 365), 'Enter a number of days (0–365)')
+  .optional();
+
 const settingsSchema = z.object({
   brandName: z.string().trim().min(2, 'Brand name is required').max(80),
   tagline: z.string().trim().max(160),
@@ -56,7 +71,13 @@ const settingsSchema = z.object({
   gstin: z.string().trim().max(20).optional().or(z.literal('')),
   bisRegistrationGold: bisRegistration,
   bisRegistrationSilver: bisRegistration,
-  emiEnabled: z.boolean().optional(),
+  emiEnabled: checkbox,
+  returnWindowDays: days,
+  returnShippingFree: checkbox,
+  madeToOrderReturnable: checkbox,
+  shippingHandlingDays: days,
+  shippingTransitMinDays: days,
+  shippingTransitMaxDays: days,
   emiMinAmount: z.string().trim().optional().or(z.literal('')),
   // A textarea of "months@rate" lines. Parsed strictly and anything malformed
   // is rejected rather than saved, so a bad row cannot reach a product page.
@@ -95,6 +116,9 @@ export async function updateSettingsAction(fd: FormData): Promise<Result> {
   const parsed = settingsSchema.safeParse(Object.fromEntries(fd.entries()));
   if (!parsed.success) return { ok: false, error: parsed.error.issues[0]?.message ?? 'Invalid input' };
   const d = parsed.data;
+  if (d.shippingTransitMinDays && d.shippingTransitMaxDays && Number(d.shippingTransitMinDays) > Number(d.shippingTransitMaxDays)) {
+    return { ok: false, error: 'Delivery time: the minimum days cannot be more than the maximum' };
+  }
 
   const before = await prisma.storeSetting.findUnique({ where: { id: 'default' } });
 
@@ -123,7 +147,13 @@ export async function updateSettingsAction(fd: FormData): Promise<Result> {
       gstin: nullIfEmpty(d.gstin),
       bisRegistrationGold: nullIfEmpty(d.bisRegistrationGold),
       bisRegistrationSilver: nullIfEmpty(d.bisRegistrationSilver),
-      emiEnabled: d.emiEnabled === true,
+      emiEnabled: d.emiEnabled,
+      returnWindowDays: d.returnWindowDays ? Number(d.returnWindowDays) : null,
+      returnShippingFree: d.returnShippingFree,
+      madeToOrderReturnable: d.madeToOrderReturnable,
+      shippingHandlingDays: d.shippingHandlingDays ? Number(d.shippingHandlingDays) : null,
+      shippingTransitMinDays: d.shippingTransitMinDays ? Number(d.shippingTransitMinDays) : null,
+      shippingTransitMaxDays: d.shippingTransitMaxDays ? Number(d.shippingTransitMaxDays) : null,
       emiMinAmount: nullIfEmpty(d.emiMinAmount),
       emiTenures: parseEmiTenureLines(d.emiTenures),
       sellerStateCode: d.sellerStateCode ? resolveStateCode(d.sellerStateCode) : null,

@@ -57,4 +57,5 @@ npm run dev               # http://localhost:3000  ·  admin at /admin
 - [`docs/INTEGRATIONS.md`](docs/INTEGRATIONS.md) — Razorpay, Shiprocket, R2, email
 - [`docs/DEPLOYMENT.md`](docs/DEPLOYMENT.md) — Docker / Coolify
 - [`docs/COOLIFY.md`](docs/COOLIFY.md) — Coolify installation, step by step
+- [`docs/MERCHANT-CENTER.md`](docs/MERCHANT-CENTER.md) — Google Merchant Center setup and readiness
 - [`docs/CHANGELOG.md`](docs/CHANGELOG.md) — phased changelog

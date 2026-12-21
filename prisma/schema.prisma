@@ -303,6 +303,15 @@ model StoreSetting {
   bisRegistrationGold   String?
   bisRegistrationSilver String?
 
+  // Shipping and returns as numbers, for Google's structured data. Null means
+  // "not stated", and the matching block is left out of the page.
+  returnWindowDays       Int?
+  returnShippingFree     Boolean @default(false)
+  madeToOrderReturnable  Boolean @default(false)
+  shippingHandlingDays   Int?
+  shippingTransitMinDays Int?
+  shippingTransitMaxDays Int?
+
   // Commerce config
   currency          String   @default("INR")
   locale            String   @default("en-IN")

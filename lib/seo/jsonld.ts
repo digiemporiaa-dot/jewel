@@ -200,7 +200,69 @@ export type ProductLdInput = {
   reviewAverage?: number | null;
   /** HSN-style category label, if the shop wants one published. */
   category?: string | null;
+  /** What delivery costs and how long it takes, when the shop has said. */
+  shipping?: OfferShipping | null;
+  /** The return terms for this piece, when the shop has said. */
+  returns?: OfferReturns | null;
 };
+
+export type OfferShipping = {
+  /** ₹ charged for this item's delivery ("0.00" when free). */
+  rate: string;
+  /** Days to dispatch: a fixed number for stock, the lead time for made to order. */
+  handlingDays: number | null;
+  transitMinDays: number | null;
+  transitMaxDays: number | null;
+};
+
+export type OfferReturns = {
+  /** 0 = not returnable. */
+  days: number;
+  freeReturnShipping: boolean;
+};
+
+const dayRange = (min: number, max: number) => ({ '@type': 'QuantitativeValue', minValue: min, maxValue: max, unitCode: 'DAY' });
+
+/**
+ * The Offer's delivery and returns, in the shape Google reads for Shopping
+ * listings and product rich results. Only what the shop has actually stated is
+ * published: a missing number leaves its block out rather than guessing one.
+ */
+function shippingDetailsLd(s: OfferShipping, currency: string): JsonLd {
+  const handling = s.handlingDays;
+  const hasTransit = s.transitMinDays !== null && s.transitMaxDays !== null;
+  return compact({
+    '@type': 'OfferShippingDetails',
+    shippingRate: { '@type': 'MonetaryAmount', value: s.rate, currency },
+    shippingDestination: { '@type': 'DefinedRegion', addressCountry: 'IN' },
+    deliveryTime:
+      handling !== null && hasTransit
+        ? {
+            '@type': 'ShippingDeliveryTime',
+            handlingTime: dayRange(handling, handling),
+            transitTime: dayRange(s.transitMinDays!, s.transitMaxDays!),
+          }
+        : null,
+  });
+}
+
+function returnPolicyLd(r: OfferReturns): JsonLd {
+  if (r.days <= 0) {
+    return {
+      '@type': 'MerchantReturnPolicy',
+      applicableCountry: 'IN',
+      returnPolicyCategory: 'https://schema.org/MerchantReturnNotPermitted',
+    };
+  }
+  return {
+    '@type': 'MerchantReturnPolicy',
+    applicableCountry: 'IN',
+    returnPolicyCategory: 'https://schema.org/MerchantReturnFiniteReturnWindow',
+    merchantReturnDays: r.days,
+    returnMethod: 'https://schema.org/ReturnByMail',
+    returnFees: r.freeReturnShipping ? 'https://schema.org/FreeReturn' : 'https://schema.org/ReturnShippingFees',
+  };
+}
 
 export function productLd(input: ProductLdInput): JsonLd {
   const url = `${input.siteUrl}${input.path}`;
@@ -212,7 +274,9 @@ export function productLd(input: ProductLdInput): JsonLd {
     description: input.description,
     sku: input.sku,
     category: input.category,
-    image: input.images.filter(Boolean),
+    // Absolute: seeded and hand-entered images are stored site-relative
+    // ("/products/ring.jpg"), which Google's validators flag on a Product.
+    image: input.images.filter(Boolean).map((src) => (/^https?:\/\//i.test(src) ? src : `${input.siteUrl}${src.startsWith('/') ? '' : '/'}${src}`)),
     brand: { '@type': 'Brand', name: input.brandName },
     // Only published when reviews actually exist. A rating with nothing behind
     // it is the single most common cause of a structured-data penalty.
@@ -235,7 +299,10 @@ export function productLd(input: ProductLdInput): JsonLd {
             ? 'https://schema.org/InStock'
             : 'https://schema.org/OutOfStock',
           url,
+          itemCondition: 'https://schema.org/NewCondition',
           seller: { '@id': `${input.siteUrl}#organization` },
+          shippingDetails: input.shipping ? shippingDetailsLd(input.shipping, input.currency) : null,
+          hasMerchantReturnPolicy: input.returns ? returnPolicyLd(input.returns) : null,
         })
       : null,
   });

@@ -29,7 +29,11 @@ export default function ConsentBanner({ config }: { config: PublicTagConfig }) {
   const choice = useConsentChoice();
   const ready = useHydrated();
   const [reopened, setReopened] = useState(false);
-  const onCheckout = (usePathname() ?? '').startsWith('/checkout');
+  const pathname = usePathname() ?? '';
+  const onCheckout = pathname.startsWith('/checkout');
+  // The admin is the shop's own staff, not visitors being tracked; the banner
+  // there only covered the bottom of long forms, Save button included.
+  const inAdmin = pathname === '/admin' || pathname.startsWith('/admin/');
 
   useEffect(() => {
     const onReopen = () => setReopened(true);
@@ -58,6 +62,7 @@ export default function ConsentBanner({ config }: { config: PublicTagConfig }) {
   // the next page; where it is IMPLIED the notice still shows, lifted above the
   // mobile pay bar instead of covering it.
   if (onCheckout && !reopened && config.consentMode === 'REQUIRED') return null;
+  if (inAdmin) return null;
 
   return (
     <div

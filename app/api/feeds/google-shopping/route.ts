@@ -1,5 +1,5 @@
 import { NextResponse } from 'next/server';
-import { isAuthorizedCron } from '@/lib/cron';
+import { isAuthorizedFeed } from '@/lib/cron';
 import { catalogueForMerchant } from '@/lib/merchant/catalogue';
 import { buildGoogleShoppingFeed } from '@/lib/merchant/feed';
 import { getStoreSettings } from '@/lib/store';
@@ -20,12 +20,12 @@ export const maxDuration = 60;
  * Behind `CRON_SECRET`, like every other machine endpoint here. The feed is not
  * exactly secret — the same prices are on the product pages — but a public one
  * hands a competitor the entire catalogue with prices, as a single file, on a
- * schedule. Merchant Center supports a fetch header, which is where the secret
- * goes.
+ * schedule. Merchant Center's scheduled fetch sends a username and password,
+ * so the feed also accepts HTTP Basic auth (see `isAuthorizedFeed`).
  */
 async function handler(request: Request) {
-  if (!isAuthorizedCron(request)) {
-    return NextResponse.json({ error: 'Unauthorized' }, { status: 401 });
+  if (!isAuthorizedFeed(request)) {
+    return NextResponse.json({ error: 'Unauthorized' }, { status: 401, headers: { 'WWW-Authenticate': 'Basic realm="feed"' } });
   }
 
   const [{ items }, store] = await Promise.all([catalogueForMerchant(), getStoreSettings()]);

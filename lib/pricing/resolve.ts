@@ -233,6 +233,27 @@ export async function recomputeProductPrices(productIds?: string[]): Promise<num
   return updated;
 }
 
+/**
+ * Live pricing for many products at once, keyed by product id: one product
+ * query, one making-rule query and one rate query per purity, rather than three
+ * queries per product. For the shopping feed, which prices every listing.
+ */
+export async function priceProducts(productIds: string[]): Promise<Map<string, ProductPricing>> {
+  const out = new Map<string, ProductPricing>();
+  if (productIds.length === 0) return out;
+  const [products, makingRules] = await Promise.all([
+    prisma.product.findMany({ where: { id: { in: productIds }, deletedAt: null }, include: productInclude }),
+    loadActiveMakingRules(),
+  ]);
+  const rates = new Map<string, string | null>();
+  for (const product of products) {
+    const key = product.purityId ?? '';
+    if (!rates.has(key)) rates.set(key, await getCurrentRatePerGram(product.purityId));
+    out.set(product.id, priceProduct(product, rates.get(key) ?? null, makingRules));
+  }
+  return out;
+}
+
 /** Products affected by a change to a given purity's rate (for impact preview). */
 export async function productsUsingPurity(purityId: string) {
   return prisma.product.findMany({

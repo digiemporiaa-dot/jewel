@@ -1,4 +1,5 @@
 import 'server-only';
+import { pickListingVariant } from '@/lib/merchant/listing';
 import { prisma } from '@/lib/prisma';
 import { getProductPricing } from '@/lib/pricing/resolve';
 import type { PriceBreakup } from '@/lib/pricing';
@@ -92,8 +93,10 @@ export async function getProductDetail(slug: string): Promise<ProductDetail | nu
     };
   });
 
-  // Default to the first in-stock variant, else the first.
-  const defaultVariant = variants.find((v) => v.inStock) ?? variants[0] ?? null;
+  // The page opens on the variant the product is listed at in Shopping and in
+  // structured data: the cheapest one that can be bought. See lib/merchant/listing.
+  const defaultVariant =
+    pickListingVariant(variants.map((v) => ({ ...v, price: v.breakup?.unitTotal ?? null }))) ?? null;
 
   // Approved reviews summary (none until Phase 6).
   const reviewAgg = await prisma.review.aggregate({
