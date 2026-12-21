@@ -4,6 +4,7 @@ import { runJob } from '@/lib/system/jobs';
 import { syncGoldRates, SilverSkippedError } from '@/lib/pricing/gold-feed-sync';
 import { GoldFeedError } from '@/lib/pricing/gold-feed';
 import { expireRateTicker } from '@/lib/rates/ticker-settings';
+import { syncCatalogueToMerchant, type SyncOutcome } from '@/lib/merchant/sync';
 
 export const dynamic = 'force-dynamic';
 export const runtime = 'nodejs';
@@ -41,13 +42,16 @@ async function handler(request: Request) {
         });
     // The header rate strip is cached by tag; without this it kept showing
     // yesterday's rates after the catalogue had already been repriced.
-    if (!result.dryRun && result.applied.length) expireRateTicker();
+    if (!result.dryRun && result.applied.length) {
+      expireRateTicker();
+      return NextResponse.json({ ok: true, ...result, merchant: await pushToMerchant() });
+    }
     return NextResponse.json({ ok: true, ...result });
   } catch (e) {
     if (e instanceof SilverSkippedError) {
-      if (e.result.applied.length) expireRateTicker();
+      const merchant = e.result.applied.length ? (expireRateTicker(), await pushToMerchant()) : undefined;
       console.error('[cron] fetch-gold-rates', e.message);
-      return NextResponse.json({ ok: false, error: e.message, ...e.result }, { status: 422 });
+      return NextResponse.json({ ok: false, error: e.message, ...e.result, merchant }, { status: 422 });
     }
     if (e instanceof GoldFeedError) {
       console.error('[cron] fetch-gold-rates refused', e.message);
@@ -55,6 +59,25 @@ async function handler(request: Request) {
     }
     console.error('[cron] fetch-gold-rates failed', e);
     return NextResponse.json({ ok: false, error: 'Gold rate import failed' }, { status: 500 });
+  }
+}
+
+/**
+ * Send the new prices to Merchant Center straight away.
+ *
+ * Rates now change through the day, but the catalogue was pushed only by the
+ * nightly reprice, so Shopping quoted the morning's price against a page that
+ * had moved on — the "price mismatch" that gets items disapproved. Bounded and
+ * never thrown: the rates are already saved, and a slow Google must not turn a
+ * good import into a failed one. Without Merchant Center credentials it reports
+ * "skipped" and costs nothing.
+ */
+async function pushToMerchant(): Promise<SyncOutcome> {
+  try {
+    return await syncCatalogueToMerchant(25_000);
+  } catch (e) {
+    console.error('[cron] fetch-gold-rates: merchant sync failed', e);
+    return { state: 'skipped', reason: 'merchant sync failed — see server log' };
   }
 }
 

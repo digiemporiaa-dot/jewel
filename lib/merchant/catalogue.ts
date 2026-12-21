@@ -3,6 +3,8 @@ import { prisma } from '@/lib/prisma';
 import { getStoreSettings } from '@/lib/store';
 import { siteUrl } from '@/lib/seo/settings';
 import type { MerchantProduct } from '@/lib/merchant/provider';
+import { priceProducts } from '@/lib/pricing/resolve';
+import { pickListingVariant } from '@/lib/merchant/listing';
 
 /**
  * The catalogue, as a shopping channel needs to see it.
@@ -23,15 +25,15 @@ export async function catalogueForMerchant(): Promise<{ items: MerchantProduct[]
       // engines to ignore should not reappear as a paid Shopping listing.
       where: { isActive: true, deletedAt: null, publishedAt: { not: null }, noIndex: false },
       select: {
-        sku: true, name: true, slug: true, shortDescription: true, description: true,
-        priceFrom: true, metalColor: true, fulfilmentType: true,
+        id: true, sku: true, name: true, slug: true, shortDescription: true, description: true,
+        metalColor: true, fulfilmentType: true,
         category: { select: { name: true } },
         metal: { select: { name: true } },
         purity: { select: { name: true } },
         images: { where: { type: 'IMAGE' }, orderBy: [{ isPrimary: 'desc' }, { order: 'asc' }], select: { url: true }, take: 10 },
         variants: {
           where: { isActive: true },
-          select: { inventory: { select: { stockQty: true, reservedQty: true } } },
+          select: { id: true, inventory: { select: { stockQty: true, reservedQty: true } } },
         },
       },
       orderBy: { updatedAt: 'desc' },
@@ -39,6 +41,8 @@ export async function catalogueForMerchant(): Promise<{ items: MerchantProduct[]
   ]);
 
   const base = siteUrl().replace(/\/$/, '');
+  // Live prices, per variant, computed the way the product page computes them.
+  const pricing = await priceProducts(products.map((p) => p.id));
   const items: MerchantProduct[] = [];
   const skipped: Skipped[] = [];
 
@@ -61,11 +65,21 @@ export async function catalogueForMerchant(): Promise<{ items: MerchantProduct[]
 
   for (const p of products) {
     // A listing with no price is rejected by Google and, worse, a listing with
-    // a *wrong* price gets the item suspended. `priceFrom` is null until the
-    // reprice job has run over it, so this is a real state rather than a
-    // defensive nicety.
-    if (p.priceFrom === null) {
-      skipped.push({ sku: p.sku, reason: 'no computed price yet — run the reprice job' });
+    // a *wrong* price gets the item suspended. Priced live here, per variant,
+    // rather than from the cached `priceFrom`, which lags a rate change until
+    // the next reprice and is the cheapest variant whether or not it is buyable.
+    const madeToOrder = p.fulfilmentType === 'MADE_TO_ORDER';
+    const variantPrices = new Map((pricing.get(p.id)?.variants ?? []).map((v) => [v.variantId, v.breakup?.unitTotal ?? null]));
+    // The variant the product page opens on, so the listed price is the one a
+    // shopper sees on arrival (lib/merchant/listing).
+    const listed = pickListingVariant(
+      p.variants.map((v) => {
+        const free = Math.max(0, (v.inventory?.stockQty ?? 0) - (v.inventory?.reservedQty ?? 0));
+        return { id: v.id, inStock: madeToOrder || free > 0, price: variantPrices.get(v.id) ?? null };
+      })
+    );
+    if (!listed || listed.price === null) {
+      skipped.push({ sku: p.sku, reason: 'no price could be computed (check the metal rate and weights)' });
       continue;
     }
     const image = p.images[0] ? absolute(p.images[0].url) : null;
@@ -75,13 +89,6 @@ export async function catalogueForMerchant(): Promise<{ items: MerchantProduct[]
       skipped.push({ sku: p.sku, reason: 'no image' });
       continue;
     }
-
-    // Available across every active variant. A piece with one variant in stock
-    // is in stock; reserved units belong to somebody else's cart already.
-    const available = p.variants.reduce(
-      (sum, v) => sum + Math.max(0, (v.inventory?.stockQty ?? 0) - (v.inventory?.reservedQty ?? 0)),
-      0
-    );
 
     /**
      * Made to order is in stock, whatever the shelf says.
@@ -93,11 +100,10 @@ export async function catalogueForMerchant(): Promise<{ items: MerchantProduct[]
      * was three of twenty, and a jeweller's made-to-order share is usually far
      * higher than a shelf-stock retailer's.
      *
-     * A product with no active variant is genuinely unbuyable — `addToCart`
-     * requires a variant id — so that stays out of stock.
+     * That rule lives in the `inStock` above; a product with no active variant
+     * has nothing to list and is skipped.
      */
-    const madeToOrder = p.fulfilmentType === 'MADE_TO_ORDER';
-    const buyable = p.variants.length > 0 && (madeToOrder || available > 0);
+    const buyable = listed.inStock;
 
     items.push({
       offerId: p.sku,
@@ -107,7 +113,7 @@ export async function catalogueForMerchant(): Promise<{ items: MerchantProduct[]
       imageLink: image,
       additionalImageLinks: p.images.slice(1, 10).map((i) => absolute(i.url)).filter((u): u is string => u !== null),
       availability: buyable ? 'in stock' : 'out of stock',
-      price: p.priceFrom.toString(),
+      price: listed.price,
       currency: store.currency,
       brand: store.brandName,
       material: p.metal?.name ?? null,

@@ -33,6 +33,16 @@ export default async function SettingsPage() {
           state: store.state ?? '',
           pincode: store.pincode ?? '',
           gstin: store.gstin ?? '',
+          // Without these the fields opened blank, and the next save of any
+          // other setting wrote the blanks back over the stored numbers.
+          bisRegistrationGold: store.bisRegistrationGold ?? '',
+          bisRegistrationSilver: store.bisRegistrationSilver ?? '',
+          returnWindowDays: store.returnWindowDays?.toString() ?? '',
+          returnShippingFree: store.returnShippingFree,
+          madeToOrderReturnable: store.madeToOrderReturnable,
+          shippingHandlingDays: store.shippingHandlingDays?.toString() ?? '',
+          shippingTransitMinDays: store.shippingTransitMinDays?.toString() ?? '',
+          shippingTransitMaxDays: store.shippingTransitMaxDays?.toString() ?? '',
           emiEnabled: store.emiEnabled,
           emiMinAmount: store.emiMinAmount ? store.emiMinAmount.toString() : '',
           emiTenures: parseTenures(store.emiTenures).map((t) => `${t.months}@${t.annualRatePercent}`).join('\n'),

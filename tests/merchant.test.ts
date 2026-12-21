@@ -213,7 +213,9 @@ describe('what counts as in stock', () => {
     // Calling those out of stock suppressed three of the twenty seeded products
     // from Shopping entirely.
     expect(catalogue).toContain("const madeToOrder = p.fulfilmentType === 'MADE_TO_ORDER';");
-    expect(catalogue).toContain('const buyable = p.variants.length > 0 && (madeToOrder || available > 0);');
+    // Per variant now: the listed variant is in stock when made to order or free stock remains.
+    expect(catalogue).toContain('inStock: madeToOrder || free > 0');
+    expect(catalogue).toContain('const buyable = listed.inStock;');
     expect(catalogue).toContain("availability: buyable ? 'in stock' : 'out of stock'");
   });
 
@@ -221,9 +223,10 @@ describe('what counts as in stock', () => {
     expect(catalogue).not.toContain("availability: available > 0 ? 'in stock' : 'out of stock'");
   });
 
-  it('keeps a product with no variant out of stock', () => {
-    // addToCart requires a variant id, so one without any is genuinely unbuyable.
-    expect(catalogue).toContain('p.variants.length > 0 &&');
+  it('leaves out a product with no variant', () => {
+    // addToCart requires a variant id, so one without any is genuinely unbuyable;
+    // with nothing to list it has no price and is skipped rather than advertised.
+    expect(catalogue).toContain('if (!listed || listed.price === null) {');
   });
 });
 

@@ -156,6 +156,38 @@ export default function SettingsForm({ defaults }: { defaults: SettingsDefaults 
         </Grid>
       </Section>
 
+      <Section title="Shipping & returns for Google">
+        <p className="text-xs text-ink-soft">
+          Google Shopping and search show these on your products (&ldquo;Free delivery in 3–5 days&rdquo;,
+          &ldquo;15-day returns&rdquo;). Use the same numbers as your Shipping &amp; Returns page and your
+          Merchant Center settings. Leave a field blank and it is simply not shown.
+        </p>
+        <Grid>
+          <F label="Dispatch time for ready-to-ship (days)"><input name="shippingHandlingDays" inputMode="numeric" defaultValue={v('shippingHandlingDays')} placeholder="1" className="s-inp" /></F>
+          <F label="Delivery time after dispatch — from (days)"><input name="shippingTransitMinDays" inputMode="numeric" defaultValue={v('shippingTransitMinDays')} placeholder="2" className="s-inp" /></F>
+          <F label="Delivery time after dispatch — to (days)"><input name="shippingTransitMaxDays" inputMode="numeric" defaultValue={v('shippingTransitMaxDays')} placeholder="5" className="s-inp" /></F>
+          <F label="Return window (days)">
+            <input name="returnWindowDays" inputMode="numeric" defaultValue={v('returnWindowDays')} placeholder="15" className="s-inp" />
+            <span className="mt-1 block text-xs text-ink-soft">0 means no returns.</span>
+          </F>
+          <F label="Return shipping">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="returnShippingFree" defaultChecked={Boolean(defaults.returnShippingFree)} />
+              <span>Free for the customer</span>
+            </label>
+          </F>
+          <F label="Made-to-order pieces">
+            <label className="flex items-center gap-2 text-sm">
+              <input type="checkbox" name="madeToOrderReturnable" defaultChecked={Boolean(defaults.madeToOrderReturnable)} />
+              <span>Can be returned (usually not)</span>
+            </label>
+          </F>
+        </Grid>
+        <p className="text-xs text-ink-soft">
+          Made-to-order pieces use each product&rsquo;s own lead time as their dispatch time.
+        </p>
+      </Section>
+
       <Section title="Social & content">
         <Grid>
           <F label="Instagram URL"><input name="instagram" defaultValue={v('instagram')} className="s-inp" /></F>

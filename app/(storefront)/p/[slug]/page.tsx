@@ -91,8 +91,11 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
   const certifications = [detail.certification, ...detail.diamondCertifications];
 
-  const priceForSchema = detail.priceFrom ?? detail.variants.find((v) => v.breakup)?.breakup?.unitTotal ?? null;
-  const inStock = detail.variants.some((v) => v.inStock);
+  // The structured-data offer is the variant the page opens on, which is the
+  // one Shopping lists (lib/merchant/listing). Google checks all three agree.
+  const listed = detail.variants.find((v) => v.id === detail.defaultVariantId) ?? null;
+  const priceForSchema = listed?.breakup?.unitTotal ?? detail.priceFrom ?? null;
+  const inStock = listed ? listed.inStock : detail.variants.some((v) => v.inStock);
 
   const ld = productLd({
     siteUrl: SITE_URL,
@@ -108,6 +111,8 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
     reviewCount: detail.reviewCount,
     reviewAverage: detail.reviewAverage,
     category: detail.categoryName,
+    shipping: offerShipping(store, priceForSchema, detail),
+    returns: offerReturns(store, detail),
   });
 
   const crumbs = breadcrumbLd(SITE_URL, [
@@ -241,4 +246,38 @@ function Spec({ label, value }: { label: string; value: string }) {
       <dd className="text-ink text-right">{value}</dd>
     </div>
   );
+}
+
+type StoreForOffer = Awaited<ReturnType<typeof getStoreSettings>>;
+
+/**
+ * Delivery for the listed price, as the bag will charge it: free above the
+ * threshold, the flat fee below it. Dispatch is the store's handling time for
+ * stock and the product's own lead time when it is made to order.
+ */
+function offerShipping(
+  store: StoreForOffer,
+  price: string | null,
+  detail: { fulfilmentType: string; leadTimeDays: number | null }
+) {
+  if (!price) return null;
+  const freeAbove = store.freeShippingAbove ? Number(store.freeShippingAbove.toString()) : null;
+  const rate = freeAbove !== null && Number(price) >= freeAbove ? 0 : Number(store.flatShippingFee.toString());
+  const handlingDays = detail.fulfilmentType === 'MADE_TO_ORDER' ? detail.leadTimeDays : store.shippingHandlingDays;
+  return {
+    rate: rate.toFixed(2),
+    handlingDays: handlingDays ?? null,
+    transitMinDays: store.shippingTransitMinDays,
+    transitMaxDays: store.shippingTransitMaxDays,
+  };
+}
+
+/** Returns as configured; made-to-order pieces are final sale unless the store says otherwise. */
+function offerReturns(store: StoreForOffer, detail: { fulfilmentType: string }) {
+  if (store.returnWindowDays === null) return null;
+  const madeToOrder = detail.fulfilmentType === 'MADE_TO_ORDER';
+  return {
+    days: madeToOrder && !store.madeToOrderReturnable ? 0 : store.returnWindowDays,
+    freeReturnShipping: store.returnShippingFree,
+  };
 }
