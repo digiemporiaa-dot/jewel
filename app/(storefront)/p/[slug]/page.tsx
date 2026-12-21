@@ -170,7 +170,16 @@ export default async function ProductPage({ params }: { params: Promise<{ slug: 
 
           {/* Hallmark and certificate, next to the price rather than buried in
               the spec table — this is a purchase-decision factor here. */}
-          <TrustSignals values={certifications} className="mt-6" />
+          <TrustSignals
+            values={certifications}
+            bisRegistration={
+              detail.metalType === 'GOLD' ? store.bisRegistrationGold
+                : detail.metalType === 'SILVER' ? store.bisRegistrationSilver
+                : null
+            }
+            metalType={detail.metalType}
+            className="mt-6"
+          />
         </div>
       </div>
 

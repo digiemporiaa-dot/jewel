@@ -26,6 +26,8 @@ const FALLBACK: StoreSetting = {
   country: 'India',
   gstin: null,
   sellerStateCode: null,
+  bisRegistrationGold: null,
+  bisRegistrationSilver: null,
   currency: 'INR',
   locale: 'en-IN',
   gstPercentDefault: '3' as unknown as StoreSetting['gstPercentDefault'],

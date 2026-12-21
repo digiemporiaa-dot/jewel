@@ -1,5 +1,5 @@
 import 'server-only';
-import { PDFDocument, StandardFonts, rgb } from 'pdf-lib';
+import { PDFDocument, StandardFonts, rgb, type PDFFont } from 'pdf-lib';
 import { prisma } from '@/lib/prisma';
 import { getStoreSettings } from '@/lib/store';
 import { ensureInvoiceNumber } from '@/lib/tax/ensure-invoice';
@@ -48,16 +48,32 @@ export async function generateInvoicePdf(orderId: string): Promise<Uint8Array | 
   text(store.brandName, 40, 20, bold);
   text('TAX INVOICE', 448, 12, bold);
   y -= 16;
-  if (store.addressLine) text(`${store.addressLine}, ${store.city ?? ''} ${store.pincode ?? ''}`, 40, 9, font, soft);
-  text(`Invoice No: ${invoiceNumber}`, 360, 9, font, soft);
-  y -= 12;
-  if (store.gstin) text(`GSTIN: ${store.gstin}`, 40, 9, font, soft);
-  text(`Date: ${order.placedAt.toLocaleDateString('en-IN')}`, 360, 9, font, soft);
-  y -= 12;
+  // Two columns laid out independently: the seller's details on the left, the
+  // invoice reference on the right. They used to share rows, so a long shop
+  // address ran straight through "Invoice No"; the left column now wraps short
+  // of the right one and may take as many lines as it needs.
+  const top = y;
   const sellerState = tax?.sellerStateCode ?? store.sellerStateCode;
-  if (sellerState) text(`State: ${stateName(sellerState)} (${sellerState})`, 40, 9, font, soft);
-  text(`Order: ${order.orderNumber}`, 360, 9, font, soft);
-  y -= 10;
+  const bis = [
+    store.bisRegistrationGold ? `Gold ${store.bisRegistrationGold}` : null,
+    store.bisRegistrationSilver ? `Silver ${store.bisRegistrationSilver}` : null,
+  ].filter(Boolean);
+  const left = [
+    ...(store.addressLine
+      ? wrap(`${store.addressLine}, ${store.city ?? ''} ${store.pincode ?? ''}`.trim(), font, 9, 300)
+      : []),
+    store.gstin ? `GSTIN: ${store.gstin}` : null,
+    sellerState ? `State: ${stateName(sellerState)} (${sellerState})` : null,
+    bis.length ? `BIS hallmarking reg.: ${bis.join(' · ')}` : null,
+  ].filter((l): l is string => Boolean(l));
+  for (const l of left) { text(l, 40, 9, font, soft); y -= 12; }
+  const leftEnd = y;
+  y = top;
+  for (const l of [`Invoice No: ${invoiceNumber}`, `Date: ${order.placedAt.toLocaleDateString('en-IN')}`, `Order: ${order.orderNumber}`]) {
+    text(l, 360, 9, font, soft);
+    y -= 12;
+  }
+  y = Math.min(y, leftEnd) + 2;
   rule();
   y -= 18;
 
@@ -189,4 +205,21 @@ export async function generateInvoicePdf(orderId: string): Promise<Uint8Array | 
   text('Prices reflect the metal rate locked at the time of purchase.', 40, 8, font, soft);
 
   return doc.save();
+}
+
+/** Break `s` into lines no wider than `maxWidth` points at `size`, on spaces. */
+function wrap(s: string, font: PDFFont, size: number, maxWidth: number): string[] {
+  const lines: string[] = [];
+  let cur = '';
+  for (const word of s.split(/\s+/)) {
+    const next = cur ? `${cur} ${word}` : word;
+    if (cur && font.widthOfTextAtSize(next, size) > maxWidth) {
+      lines.push(cur);
+      cur = word;
+    } else {
+      cur = next;
+    }
+  }
+  if (cur) lines.push(cur);
+  return lines;
 }

@@ -1,6 +1,6 @@
 import { describe, it, expect } from 'vitest';
 import {
-  parseCertification, parseCertifications, purityMarkLabel, ISSUERS, BIS_PURITY,
+  parseCertification, parseCertifications, purityMarkLabel, ISSUERS, BIS_PURITY, BIS_SILVER_GRADES,
 } from '@/lib/products/certification';
 import {
   sizeGuideFor, RING_SIZES, BANGLE_SIZES, RING_STEPS, BANGLE_STEPS,
@@ -160,5 +160,22 @@ describe('the charts themselves', () => {
   it('tell a shopper how to measure before showing them numbers', () => {
     expect(RING_STEPS.length).toBeGreaterThan(2);
     expect(BANGLE_STEPS.length).toBeGreaterThan(2);
+  });
+});
+
+describe('silver purity marks', () => {
+  it('reads 925 on a silver piece as sterling silver', () => {
+    expect(parseCertification('BIS Hallmark 925')?.purityMark).toBe('925');
+    expect(purityMarkLabel('925', 'SILVER')).toBe('925 · sterling silver');
+  });
+  it('reads 999 as fine silver on silver, 24K on gold', () => {
+    expect(purityMarkLabel('999', 'SILVER')).toBe('999 · fine silver');
+    expect(purityMarkLabel('999', 'GOLD')).toBe('999 · 24K');
+    expect(purityMarkLabel('999')).toBe('999 · 24K');
+  });
+  it('labels every BIS silver grade', () => {
+    for (const [mark, grade] of Object.entries(BIS_SILVER_GRADES)) {
+      expect(purityMarkLabel(mark, 'SILVER')).toBe(`${mark} · ${grade}`);
+    }
   });
 });

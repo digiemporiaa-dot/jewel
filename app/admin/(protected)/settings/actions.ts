@@ -25,6 +25,17 @@ const imageAddress = z
     if (!verdict.ok) ctx.addIssue({ code: z.ZodIssueCode.custom, message: verdict.error });
   });
 
+/**
+ * A BIS hallmarking registration number, "HM/C-9590145725". Spaces are dropped
+ * and letters upper-cased, so "hm/c - 9590145725" saves as the certificate prints
+ * it. Anything else is refused rather than shown to customers as a licence.
+ */
+const bisRegistration = z
+  .string()
+  .transform((v) => v.replace(/\s+/g, '').toUpperCase())
+  .refine((v) => v === '' || /^HM\/C-\d{6,12}$/.test(v), 'Enter the BIS registration as on the certificate, e.g. HM/C-9590145725')
+  .optional();
+
 const settingsSchema = z.object({
   brandName: z.string().trim().min(2, 'Brand name is required').max(80),
   tagline: z.string().trim().max(160),
@@ -43,6 +54,8 @@ const settingsSchema = z.object({
   state: z.string().trim().max(60).optional().or(z.literal('')),
   pincode: z.string().trim().max(10).optional().or(z.literal('')),
   gstin: z.string().trim().max(20).optional().or(z.literal('')),
+  bisRegistrationGold: bisRegistration,
+  bisRegistrationSilver: bisRegistration,
   emiEnabled: z.boolean().optional(),
   emiMinAmount: z.string().trim().optional().or(z.literal('')),
   // A textarea of "months@rate" lines. Parsed strictly and anything malformed
@@ -108,6 +121,8 @@ export async function updateSettingsAction(fd: FormData): Promise<Result> {
       state: nullIfEmpty(d.state),
       pincode: nullIfEmpty(d.pincode),
       gstin: nullIfEmpty(d.gstin),
+      bisRegistrationGold: nullIfEmpty(d.bisRegistrationGold),
+      bisRegistrationSilver: nullIfEmpty(d.bisRegistrationSilver),
       emiEnabled: d.emiEnabled === true,
       emiMinAmount: nullIfEmpty(d.emiMinAmount),
       emiTenures: parseEmiTenureLines(d.emiTenures),

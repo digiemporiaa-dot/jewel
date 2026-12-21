@@ -16,10 +16,14 @@ import { cn } from '@/lib/utils/cn';
  * certificate.
  */
 export default function TrustSignals({
-  values, className,
+  values, bisRegistration, metalType, className,
 }: {
   /** Every certification string on the product — its own, and its stones'. */
   values: (string | null | undefined)[];
+  /** The jeweller's BIS registration for this metal, shown under a BIS hallmark. */
+  bisRegistration?: string | null;
+  /** GOLD, SILVER… — a purity mark such as 999 means different things on each. */
+  metalType?: string | null;
   className?: string;
 }) {
   const certificates = parseCertifications(values);
@@ -29,7 +33,7 @@ export default function TrustSignals({
     <section className={cn('border border-line', className)} aria-label="Certification">
       <ul className="divide-y divide-line/60">
         {certificates.map((c) => {
-          const purity = purityMarkLabel(c.purityMark);
+          const purity = purityMarkLabel(c.purityMark, metalType);
           return (
             <li key={c.raw} className="flex flex-wrap items-baseline gap-x-3 gap-y-1 px-4 py-3">
               <span className="flex items-center gap-2">
@@ -57,6 +61,13 @@ export default function TrustSignals({
                 // BIS Care app. Saying that is more use than a link to a homepage.
                 <span className="ml-auto text-xs text-ink-soft">{c.note}</span>
               ) : null}
+
+              {c.issuer === 'BIS' && bisRegistration && (
+                <span className="basis-full text-xs text-ink-soft">
+                  Jeweller&apos;s BIS registration{' '}
+                  <span className="font-mono tracking-wide">{bisRegistration}</span>
+                </span>
+              )}
             </li>
           );
         })}
