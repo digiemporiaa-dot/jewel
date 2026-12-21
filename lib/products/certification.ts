@@ -89,6 +89,19 @@ export const BIS_PURITY: Record<string, string> = {
   '375': '9K',
 };
 
+/**
+ * BIS silver grades (IS 2112). "999" is also a gold mark, so a mark is only read
+ * as silver when the product's metal says so.
+ */
+export const BIS_SILVER_GRADES: Record<string, string> = {
+  '999': 'fine silver',
+  '990': 'silver',
+  '970': 'silver',
+  '925': 'sterling silver',
+  '900': 'silver',
+  '800': 'silver',
+};
+
 const ISSUER_PATTERNS: [Issuer, RegExp][] = [
   ['GIA', /\bGIA\b/i],
   ['IGI', /\bIGI\b/i],
@@ -99,7 +112,7 @@ const ISSUER_PATTERNS: [Issuer, RegExp][] = [
   ['BIS', /\b(BIS|hallmark(ed)?|HUID)\b/i],
 ];
 
-const PURITY_MARK = /\b(999|958|916|875|750|585|375)\b/;
+const PURITY_MARK = /\b(999|990|970|958|925|916|900|875|800|750|585|375)\b/;
 /** BIS HUID: six alphanumeric characters, always mixed, e.g. AZ4K9P. */
 const HUID = /\bHUID[:\s-]*([A-Z0-9]{6})\b|\b(?=[A-Z0-9]{6}\b)(?=[A-Z0-9]*\d)(?=[A-Z0-9]*[A-Z])([A-Z0-9]{6})\b/;
 /** Laboratory report numbers: a long run of digits, sometimes prefixed. */
@@ -170,9 +183,17 @@ export function parseCertifications(values: (string | null | undefined)[]): Cert
   return out;
 }
 
-/** "916" reads as a number to most shoppers; "916 · 22K gold" reads as purity. */
-export function purityMarkLabel(mark: string | null): string | null {
+/**
+ * "916" reads as a number to most shoppers; "916 · 22K" reads as purity. On a
+ * silver piece the same marks mean silver grades: "925 · sterling silver", and
+ * "999" is fine silver rather than 24K gold.
+ */
+export function purityMarkLabel(mark: string | null, metalType?: string | null): string | null {
   if (!mark) return null;
+  if (metalType === 'SILVER') {
+    const grade = BIS_SILVER_GRADES[mark];
+    return grade ? `${mark} · ${grade}` : mark;
+  }
   const karat = BIS_PURITY[mark];
   return karat ? `${mark} · ${karat}` : mark;
 }

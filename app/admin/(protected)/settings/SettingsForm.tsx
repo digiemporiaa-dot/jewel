@@ -95,6 +95,16 @@ export default function SettingsForm({ defaults }: { defaults: SettingsDefaults 
           <F label="State"><input name="state" defaultValue={v('state')} className="s-inp" /></F>
           <F label="Pincode"><input name="pincode" defaultValue={v('pincode')} className="s-inp" /></F>
           <F label="GSTIN"><input name="gstin" defaultValue={v('gstin')} className="s-inp" /></F>
+          <F label="BIS registration — gold">
+            <input name="bisRegistrationGold" defaultValue={v('bisRegistrationGold')} placeholder="HM/C-0000000000" className="s-inp" />
+            <span className="mt-1 block text-xs text-ink-soft">
+              Your BIS hallmarking registration (licence) number, not a piece&apos;s HUID. Shown in the footer,
+              next to the hallmark on gold products, and on invoices.
+            </span>
+          </F>
+          <F label="BIS registration — silver">
+            <input name="bisRegistrationSilver" defaultValue={v('bisRegistrationSilver')} placeholder="HM/C-0000000000" className="s-inp" />
+          </F>
           <F label="EMI messaging">
             <label className="flex items-center gap-2 text-sm">
               <input type="checkbox" name="emiEnabled" defaultChecked={Boolean(defaults.emiEnabled)} />

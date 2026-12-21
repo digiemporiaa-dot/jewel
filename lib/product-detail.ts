@@ -27,6 +27,8 @@ export type ProductDetail = {
   categoryName: string;
   categorySlug: string;
   metalName: string | null;
+  /** GOLD, SILVER… — picks which BIS registration applies to the hallmark. */
+  metalType: string | null;
   purityName: string | null;
   metalColor: string | null;
   fulfilmentType: 'READY_TO_SHIP' | 'MADE_TO_ORDER';
@@ -57,7 +59,7 @@ export async function getProductDetail(slug: string): Promise<ProductDetail | nu
     where: { slug },
     include: {
       category: { select: { name: true, slug: true } },
-      metal: { select: { name: true } },
+      metal: { select: { name: true, type: true } },
       purity: { select: { name: true } },
       images: { orderBy: { order: 'asc' } },
       variants: { where: { isActive: true }, include: { inventory: true }, orderBy: { createdAt: 'asc' } },
@@ -110,6 +112,7 @@ export async function getProductDetail(slug: string): Promise<ProductDetail | nu
     categoryName: product.category.name,
     categorySlug: product.category.slug,
     metalName: product.metal?.name ?? null,
+    metalType: product.metal?.type ?? null,
     purityName: product.purity?.name ?? null,
     metalColor: product.metalColor,
     fulfilmentType: product.fulfilmentType,

@@ -298,6 +298,10 @@ model StoreSetting {
   // whether a sale is intra-state (CGST+SGST) or inter-state (IGST); without it
   // the split cannot be derived at all.
   sellerStateCode String?
+  // BIS hallmarking registration of the jeweller, one per metal, e.g.
+  // "HM/C-9590145725". The shop's licence, not a per-piece HUID.
+  bisRegistrationGold   String?
+  bisRegistrationSilver String?
 
   // Commerce config
   currency          String   @default("INR")

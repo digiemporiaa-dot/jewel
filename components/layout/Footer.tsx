@@ -101,10 +101,19 @@ export default async function Footer() {
 
       <div className="border-t border-paper/15">
         <div className="shell py-5 flex flex-col sm:flex-row items-center justify-between gap-2 text-xs text-paper/55">
-          <p>
-            © {new Date().getFullYear()} {store.brandName}
-            {store.gstin ? ` · GSTIN ${store.gstin}` : ''}. All rights reserved.
-          </p>
+          <div className="text-center sm:text-left">
+            <p>
+              © {new Date().getFullYear()} {store.brandName}
+              {store.gstin ? ` · GSTIN ${store.gstin}` : ''}. All rights reserved.
+            </p>
+            {(store.bisRegistrationGold || store.bisRegistrationSilver) && (
+              <p className="mt-1">
+                BIS hallmarking registration
+                {store.bisRegistrationGold ? ` · Gold ${store.bisRegistrationGold}` : ''}
+                {store.bisRegistrationSilver ? ` · Silver ${store.bisRegistrationSilver}` : ''}
+              </p>
+            )}
+          </div>
           <div className="flex items-center gap-4">
             {legal.map((l) => (
               <Link key={l.href} href={l.href} className="hover:text-paper">{l.label}</Link>
